@@ -1,0 +1,37 @@
+# Icon Futsal
+
+Laravel 13, Inertia React 3, TypeScript, Vite, Tailwind CSS 4 dan shadcn/ui. Halaman awal menampilkan jam buka dan tarif awal dari PRD. Booking dan integrasi database menyusul di issue berikutnya.
+
+## Prasyarat
+
+- PHP 8.4 dengan ekstensi standar Laravel termasuk curl, DOM, fileinfo, mbstring, openssl, PDO, XML dan zip.
+- Composer 2, Node.js 22.13 atau lebih baru dari seri 22, npm 11.
+- PostgreSQL dan pdo_pgsql untuk issue #2. Halaman awal menggunakan sesi dan cache berbasis berkas.
+
+## Instalasi dari salinan baru
+
+Jalankan dari folder utama repositori. Di Windows, gunakan PowerShell dan ganti `npm` dengan `npm.cmd` jika skrip PowerShell dibatasi.
+
+```sh
+cd src
+composer install
+php -r "copy('.env.example', '.env');"
+php artisan key:generate
+npm ci
+npm run build
+php artisan serve
+```
+
+Buka http://127.0.0.1:8000 dan klik **Lihat tarif**. Untuk perubahan frontend langsung, jalankan `npm run dev` di terminal kedua dari folder `src` selama server PHP aktif.
+
+Salin contoh konfigurasi hanya pada instalasi baru. Simpan kunci aplikasi dan kredensial di `.env` lokal. Jangan commit file tersebut. Tidak perlu menjalankan migrasi untuk halaman ini.
+
+## Pemeriksaan
+
+```sh
+php artisan test
+npx tsc --noEmit
+npm run build
+```
+
+Gunakan `npx shadcn@latest add nama-komponen` dari folder ini untuk menambah komponen. Alias `@/` mengarah ke `resources/js/`. Periksa perubahan sebelum menimpa komponen yang telah disesuaikan.
