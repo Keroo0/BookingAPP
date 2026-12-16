@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter/index.css';
+
+@theme {
+    --font-sans: 'Inter Variable', sans-serif;
+    --color-background: #f6f8f6;
+    --color-foreground: #1a1f1c;
+    --color-primary: #0f6b3f;
+    --color-primary-foreground: #fff;
+    --color-secondary: #e7f3ec;
+    --color-muted-foreground: #4b5563;
+    --color-border: #e5e7eb;
+}
