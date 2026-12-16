@@ -11,4 +11,20 @@
     --color-secondary: #e7f3ec;
     --color-muted-foreground: #4b5563;
     --color-border: #e5e7eb;
+    --color-primary-dark: #0a4f2e;
+    --color-control: #6b7280;
+    --color-warning: #9a3412;
+    --color-warning-light: #ffedd5;
+    --color-danger: #b42318;
+    --color-danger-light: #fee4e2;
+    --shadow-sm: 0 1px 2px rgb(26 31 28 / 6%);
+}
+
+@layer base {
+    :focus-visible {
+        outline: 3px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    button:enabled { cursor: pointer; }
 }
