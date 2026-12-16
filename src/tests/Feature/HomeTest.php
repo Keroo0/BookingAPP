@@ -20,4 +20,11 @@ class HomeTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Components'));
     }
+
+    public function test_layout_preview_loads_without_database(): void
+    {
+        $this->withoutVite()->get('/preview/layout')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('LayoutPreview'));
+    }
 }

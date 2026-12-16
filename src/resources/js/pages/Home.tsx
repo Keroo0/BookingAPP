@@ -1,3 +1,4 @@
+import { Layout } from '@/components/layout';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,8 +8,8 @@ export default function Home() {
     const Arrow = open ? ArrowUp : ArrowDown;
 
     return (
-        <main className="mx-auto flex min-h-svh max-w-4xl flex-col justify-center px-5 py-10">
-            <section className="relative isolate overflow-hidden rounded-2xl bg-[#0a4f2e] px-6 py-12 text-white sm:p-16">
+        <Layout role="guest" active={open ? 'pricing' : 'home'} onNavigate={section => setOpen(section === 'pricing')}>
+            <section className="relative isolate overflow-hidden rounded-2xl bg-primary-dark px-6 py-12 text-white sm:px-16 sm:py-24">
                 <svg aria-hidden="true" viewBox="0 0 240 360" fill="none" stroke="currentColor"
                     className="absolute -top-12 -right-14 -z-10 h-[150%] rotate-12 stroke-2 opacity-20 sm:right-0">
                     <rect x="6" y="6" width="228" height="348" rx="2" />
@@ -22,7 +23,7 @@ export default function Home() {
             </section>
             <div className="my-6 flex flex-wrap items-center justify-between gap-4">
                 <p className="text-muted-foreground">Pemesanan online segera tersedia.</p>
-                <Button aria-expanded={open} aria-controls="tarif" onClick={() => setOpen(!open)}>
+                <Button className="w-full sm:w-auto" aria-expanded={open} aria-controls="tarif" onClick={() => setOpen(!open)}>
                     {open ? 'Tutup tarif' : 'Lihat tarif'} <Arrow size={18} />
                 </Button>
             </div>
@@ -34,6 +35,6 @@ export default function Home() {
                     </div>
                 ))}
             </dl>
-        </main>
+        </Layout>
     );
 }
