@@ -39,3 +39,5 @@ Gunakan `npx shadcn@latest add nama-komponen` dari folder ini untuk menambah kom
 ## Pratinjau UI lokal
 
 Buka `/preview/components` pada lingkungan local atau testing. Coba nomor telepon yang belum lengkap, pilih jam, lalu simulasikan waktu habis. Seluruh data di halaman ini hanya contoh.
+
+Buka `/preview/layout` untuk mencoba navigasi pengunjung, pelanggan dan admin. Pilih kondisi memuat, kosong atau gagal untuk memeriksa tampilan dan pemulihan. Pemilih peran hanya mengubah pratinjau lokal. Otorisasi server ditangani di issue #7.
