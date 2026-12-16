@@ -15,11 +15,20 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (! app()->environment('local', 'testing')) {
+            return;
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach (['customer' => '080000000001', 'admin' => '080000000002'] as $role => $phone) {
+            User::firstOrCreate(
+                ['email' => "$role@example.test"],
+                [
+                    'name' => ucfirst($role).' Demo',
+                    'phone' => $phone,
+                    'role' => $role,
+                    'password' => 'password',
+                ],
+            );
+        }
     }
 }

@@ -1,144 +1,53 @@
-# Setup PostgreSQL — Icon Futsal
+# PostgreSQL untuk Icon Futsal
 
-Panduan ini untuk menyiapkan koneksi PostgreSQL sebelum Task 2. Jalankan sendiri di mesin Windows. Project Laravel belum di-scaffold karena PHP dan Composer belum terpasang di PATH saat panduan ini dibuat.
+Laravel berada di `src/`. Pasang dependensi mengikuti [panduan aplikasi](../src/README.md). Pastikan PHP CLI memuat `pdo_pgsql` dan instalasi PostgreSQL menyediakan `btree_gist`.
 
-## 1. Pasang PHP dan Composer
+## Database baru
 
-Lewati bagian ini kalau `php --version` dan `composer --version` sudah berhasil.
-
-### PHP 8.2 atau lebih baru
-
-Disarankan memakai XAMPP atau PHP resmi.
-
-```powershell
-php --version
-```
-
-Expected: `PHP 8.2.x` atau lebih baru.
-
-Tambahkan folder PHP ke `PATH` agar perintah `php` dikenali di PowerShell baru.
-
-### Composer
-
-```powershell
-composer --version
-```
-
-Expected: `Composer version 2.x`.
-
-Kalau belum ada, unduh installer dari `https://getcomposer.org/download/` lalu pasang dengan PHP yang sama.
-
-## 2. Pasang dan nyalakan PostgreSQL
-
-Disarankan PostgreSQL 16. Saat instalasi, simpan password user `postgres`.
-
-Cek service:
-
-```powershell
-Get-Service *postgres*
-```
-
-Nyalakan service, ganti nama service sesuai hasil perintah di atas:
-
-```powershell
-net start postgresql-x64-16
-```
-
-Cek koneksi:
-
-```powershell
-psql -U postgres -c "SELECT version();"
-```
-
-Expected: baris versi PostgreSQL tampil.
-
-## 3. Buat role dan database
-
-Buka psql:
-
-```powershell
-psql -U postgres
-```
-
-Jalankan SQL ini:
+Gunakan instance pengembangan lokal. Masuk ke psql sebagai administrator pada database postgres, lalu jalankan sekali. Perintah \password meminta kata sandi secara interaktif. Gunakan sandi berbeda untuk tiap akun.
 
 ```sql
-CREATE ROLE icon_futsal LOGIN PASSWORD 'icon_futsal';
+CREATE ROLE icon_futsal LOGIN;
+\password icon_futsal
+CREATE ROLE icon_futsal_test LOGIN;
+\password icon_futsal_test
 CREATE DATABASE icon_futsal OWNER icon_futsal;
-\c icon_futsal
-CREATE EXTENSION IF NOT EXISTS btree_gist;
-\q
+CREATE DATABASE icon_futsal_test OWNER icon_futsal_test;
+REVOKE CONNECT ON DATABASE icon_futsal FROM PUBLIC;
+REVOKE CONNECT ON DATABASE icon_futsal_test FROM PUBLIC;
+ALTER DATABASE icon_futsal SET timezone TO 'Asia/Jakarta';
+ALTER DATABASE icon_futsal_test SET timezone TO 'Asia/Jakarta';
 ```
 
-Catatan: ekstensi `btree_gist` juga dibuat ulang oleh migration di Task 2. Menjalankan perintah di atas tidak masalah.
+## Konfigurasi Laravel
 
-## 4. Scaffold Laravel di folder `src`
+Dari `src/`, gunakan `.env` untuk pengembangan dan salin `.env.testing.example` menjadi `.env.testing` jika belum ada. Isi DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD dan DB_DATABASE sesuai lingkungan. Contoh memakai port 5432. Jangan menyimpan DB_URL yang menimpa pengaturan ini atau memasukkan kredensial ke Git.
 
-Jalankan dari `D:\BookingApp`:
+- Lokal memakai database dan role `icon_futsal`.
+- Pengujian memakai database dan role `icon_futsal_test`. PHPUnit menetapkan nama database ini. Pastikan konfigurasi testing tersedia sebelum menjalankan migrasi.
+
+```sh
+php artisan config:clear
+php artisan key:generate --env=testing
+php artisan migrate --seed
+php artisan migrate --env=testing
+php artisan test
+```
+
+Buat APP_KEY testing hanya sekali. Migrasi memasang btree_gist di setiap database. Jika akses dibatasi, minta administrator memasang ekstensi di kedua database sebelum menjalankan migrasi. Rollback mempertahankan ekstensi agar constraint lain tetap berfungsi.
+
+## Akun demo
+
+Seeder hanya aktif di local dan testing. Akun `customer@example.test` dan `admin@example.test` memakai kata sandi awal `password`. Jalankan `php artisan db:seed` untuk menambahkan akun yang belum ada. Jangan gunakan akun demo di produksi. Halaman login menyusul di issue #6.
+
+## Instance portabel Windows di mesin pengembangan ini
+
+Cluster terpisah menggunakan 127.0.0.1 port 55432. Jika server berhenti setelah restart, gunakan PowerShell berikut dari direktori proyek. Lewati bagian ini untuk instalasi PostgreSQL lain.
 
 ```powershell
-cd D:\BookingApp
-composer create-project laravel/laravel src --no-interaction
-cd src
-composer require inertiajs/inertia-laravel
-php artisan inertia:middleware
-npm install react react-dom @inertiajs/react
-npm install -D tailwindcss postcss autoprefixer @types/react @types/react-dom
-npx tailwindcss init -p
-npx shadcn@latest init
+$base = "$env:LOCALAPPDATA\IconFutsalTools"
+$env:Path = "$base;D:\Aplikasi Pemrograman\bin;$env:Path"
+pg_ctl status -D "$base\pgdata"
+# Hanya jika belum berjalan
+pg_ctl start -D "$base\pgdata" -l "$base\postgres.log"
 ```
-
-## 5. Set koneksi database
-
-Salin file environment:
-
-```powershell
-cd D:\BookingApp\src
-Copy-Item .env.example .env
-php artisan key:generate
-```
-
-Ubah isi `.env` menjadi:
-
-```dotenv
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=icon_futsal
-DB_USERNAME=icon_futsal
-DB_PASSWORD=icon_futsal
-```
-
-Pastikan `APP_KEY` sudah terisi oleh `php artisan key:generate`.
-
-## 6. Verifikasi koneksi
-
-```powershell
-cd D:\BookingApp\src
-php artisan db:show
-```
-
-Expected: tabel database `icon_futsal` tampil tanpa error koneksi.
-
-Jangan jalankan `php artisan migrate` dulu. Migration `courts`, `bookings`, dan exclusion constraint dibuat di Task 2.
-
-## 7. Verifikasi frontend
-
-```powershell
-cd D:\BookingApp\src
-npm run build
-```
-
-Expected: build Vite sukses.
-
-## Masalah umum
-
-**`php` tidak dikenali.** Folder PHP belum masuk `PATH`. Tambahkan, lalu buka PowerShell baru.
-
-**`psql` tidak dikenali.** Folder `bin` PostgreSQL belum masuk `PATH`. Tambahkan, lalu buka PowerShell baru.
-
-**`password authentication failed`.** Password role `icon_futsal` beda dengan `.env`. Sesuaikan salah satu.
-
-**`database "icon_futsal" does not exist`.** Ulangi langkah `CREATE DATABASE`.
-
-**`connection refused`.** Service PostgreSQL belum jalan. Jalankan `net start postgresql-x64-16` atau nama service hasil `Get-Service *postgres*`.

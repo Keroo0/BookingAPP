@@ -1,12 +1,12 @@
 # Icon Futsal
 
-Laravel 13, Inertia React 3, TypeScript, Vite, Tailwind CSS 4 dan shadcn/ui. Halaman awal menampilkan jam buka dan tarif awal dari PRD. Booking dan integrasi database menyusul di issue berikutnya.
+Laravel 13, Inertia React 3, TypeScript, Vite, Tailwind CSS 4 dan shadcn/ui. Halaman awal menampilkan jam buka dan tarif awal dari PRD. Fitur booking menyusul di issue berikutnya.
 
 ## Prasyarat
 
 - PHP 8.4 dengan ekstensi standar Laravel termasuk curl, DOM, fileinfo, mbstring, openssl, PDO, XML dan zip.
 - Composer 2, Node.js 22.13 atau lebih baru dari seri 22, npm 11.
-- PostgreSQL dan pdo_pgsql untuk issue #2. Halaman awal menggunakan sesi dan cache berbasis berkas.
+- PostgreSQL dan pdo_pgsql untuk migrasi dan tes database. Halaman awal menggunakan sesi dan cache berbasis berkas.
 
 ## Instalasi dari salinan baru
 
@@ -27,6 +27,8 @@ Buka http://127.0.0.1:8000 dan klik **Lihat tarif**. Untuk perubahan frontend la
 Salin contoh konfigurasi hanya pada instalasi baru. Simpan kunci aplikasi dan kredensial di `.env` lokal. Jangan commit file tersebut. Tidak perlu menjalankan migrasi untuk halaman ini.
 
 ## Pemeriksaan
+
+Siapkan [database lokal dan pengujian](../docs/POSTGRES-SETUP.md) sebelum menjalankan seluruh tes. Untuk menguji halaman awal tanpa database, gunakan `php artisan test --filter=HomeTest`.
 
 ```sh
 php artisan test
