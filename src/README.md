@@ -37,3 +37,7 @@ npm run build
 ```
 
 Gunakan `npx shadcn@latest add nama-komponen` dari folder ini untuk menambah komponen. Alias `@/` mengarah ke `resources/js/`. Periksa perubahan sebelum menimpa komponen yang telah disesuaikan.
+
+## Pratinjau UI lokal
+
+Buka `/preview/components` pada lingkungan local atau testing. Coba nomor telepon yang belum lengkap, pilih jam, lalu simulasikan waktu habis. Seluruh data di halaman ini hanya contoh.
