@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
@@ -9,6 +10,8 @@ use Inertia\Inertia;
 Route::get('/', fn () => Inertia::render('Home', [
     'role' => auth()->user()?->role ?? 'guest',
 ]))->name('home');
+
+Route::get('/courts', CourtController::class)->name('courts.index');
 
 Route::middleware('guest')->group(function (): void {
     Route::inertia('/register', 'Register')->name('register');
