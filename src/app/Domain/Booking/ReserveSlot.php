@@ -15,6 +15,8 @@ class ReserveSlot
 {
     public const INVALID_RANGE = 'Pilih jam yang masih tersedia dalam jam operasional.';
 
+    public function __construct(private readonly ExpireBookings $expired) {}
+
     public function handle(int $courtId, int $customerId, string $date, string $startTime, int $duration): Booking
     {
         $start = $this->startAt($date, $startTime, $duration);
@@ -32,12 +34,7 @@ class ReserveSlot
             $startDb = $start->format('Y-m-d H:i:s');
             $endDb = $end->format('Y-m-d H:i:s');
             $now = CarbonImmutable::now('UTC');
-            Booking::query()
-                ->where('court_id', $court->id)
-                ->where('status', BookingStatus::PendingPayment)
-                ->where('expires_at', '<=', $now)
-                ->whereRaw("period && tsrange(?, ?, '[)')", [$startDb, $endDb])
-                ->update(['status' => BookingStatus::Expired]);
+            $this->expired->releaseOverlapping($court->id, $startDb, $endDb);
 
             $rate = $start->isWeekend() ? $court->weekend_rate : $court->weekday_rate;
             $total = $rate * $duration;
