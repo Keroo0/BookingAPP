@@ -17,9 +17,9 @@ export const statuses = {
 export type BookingStatus = keyof typeof statuses;
 const money = (amount: number) => 'Rp' + amount.toLocaleString('id-ID');
 
-export function StatusBadge({ status }: { status: BookingStatus }) {
-    const [label, color] = statuses[status];
-    return <span className={cn('inline-block rounded-full px-2.5 py-1 text-xs font-semibold', color)}>{label}</span>;
+export function StatusBadge({ status, label }: { status: BookingStatus; label?: string }) {
+    const [fallback, color] = statuses[status];
+    return <span className={cn('inline-block rounded-full px-2.5 py-1 text-xs font-semibold', color)}>{label ?? fallback}</span>;
 }
 
 export function TimeBanner({ seconds }: { seconds: number }) {

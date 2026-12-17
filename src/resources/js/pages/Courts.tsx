@@ -33,7 +33,7 @@ export default function Courts({ role, courts }: { role: Role; courts: Court[] }
     }
 
     function navigate(section: string) {
-        router.visit(section === 'courts' ? '/courts' : section === 'profile' ? '/profile' : '/');
+        router.visit(section === 'courts' ? '/courts' : section === 'bookings' ? '/bookings' : section === 'profile' ? '/profile' : '/');
     }
 
     return (
