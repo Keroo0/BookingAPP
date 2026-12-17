@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import { TimeSlot } from '@/components/booking';
 import { BookingSummary, EmptySummary } from '@/components/booking-summary';
 import { dateLabel } from '@/components/booking-calendar';
+import { PageState } from '@/components/page-state';
 import { Button } from '@/components/ui/button';
-import { buildSlots, demoOccupancy, endLabel } from '@/lib/slot-schedule';
+import { buildSlots, endLabel, type Occupancy } from '@/lib/slot-schedule';
 
 export type BookingCourt = {
     id: number;
@@ -27,11 +28,47 @@ const displayHour = (hour: string) => hour.replace(':', '.');
 export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: Props) {
     const [start, setStart] = useState<number | null>(null);
     const [duration, setDuration] = useState(1);
+    const [occupancy, setOccupancy] = useState<Occupancy | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const query = new URLSearchParams({ court_id: String(court.id), date });
+        setOccupancy(null);
+        setFailed(false);
+        fetch('/booking/availability?' + query, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+        }).then(response => {
+            if (!response.ok) throw new Error('availability request failed');
+            return response.json() as Promise<{ booked: string[] }>;
+        }).then(data => setOccupancy({ booked: data.booked, blocked: [] }))
+            .catch(() => {
+                if (!controller.signal.aborted) setFailed(true);
+            });
+        return () => controller.abort();
+    }, [court.id, date, attempt]);
+
+    if (failed) {
+        return (
+            <section aria-label="Jam bermain" className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <PageState state="error" message="Gagal memuat jadwal" action="Coba lagi" onAction={() => setAttempt(attempt + 1)} />
+            </section>
+        );
+    }
+    if (!occupancy) {
+        return (
+            <section aria-label="Jam bermain" className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <PageState state="loading" />
+            </section>
+        );
+    }
 
     const day = new Date(date);
     const weekend = [0, 6].includes(day.getUTCDay());
     const rate = weekend ? court.weekend_rate : court.weekday_rate;
-    const slots = buildSlots(court, currentTime, demoOccupancy(court, date));
+    const slots = buildSlots(court, currentTime, occupancy);
 
     const selectable = start !== null && slots[start]?.state === 'available' ? start : null;
     let maxDuration = 0;

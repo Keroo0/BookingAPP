@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\BookingAvailabilityController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingQuoteController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
@@ -16,6 +18,7 @@ Route::get('/', fn () => Inertia::render('Home', [
 
 Route::get('/courts', CourtController::class)->name('courts.index');
 Route::get('/booking/quote', BookingQuoteController::class)->name('booking.quote');
+Route::get('/booking/availability', BookingAvailabilityController::class)->name('booking.availability');
 
 Route::get('/booking', function (Request $request) {
     $court = Court::active()->find($request->integer('court'));
@@ -36,6 +39,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useForm } from '@inertiajs/react';
 import { ArrowRight, Clock3 } from 'lucide-react';
 import { dateLabel } from '@/components/booking-calendar';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ export function BookingSummary({ court, date, start, duration }: Selection) {
     const [quote, setQuote] = useState<Quote | null>(null);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
+    const form = useForm({ court_id: court.id, date, start_time: start, duration });
     const query = new URLSearchParams({ court_id: String(court.id), date, start_time: start, duration: String(duration) });
     const url = '/booking/quote?' + query;
 
@@ -117,8 +119,18 @@ export function BookingSummary({ court, date, start, duration }: Selection) {
                     <h2 id="confirm-title" className="text-xl font-bold">Konfirmasi booking</h2>
                     {details}
                     <PaymentRules />
-                    <p className="text-sm text-muted-foreground">Pembayaran online belum tersedia. Slot belum ditahan.</p>
-                    <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>Kembali ke jadwal</Button>
+                    {form.errors.start_time && (
+                        <p role="alert" className="rounded-xl bg-danger-light p-3 text-sm text-danger">
+                            {form.errors.start_time}
+                        </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">Slot ditahan selama 10 menit setelah booking dibuat.</p>
+                    <Button type="button" loading={form.processing} onClick={() => form.post('/bookings', { preserveScroll: true })}>
+                        Buat booking
+                    </Button>
+                    <Button type="button" variant="outline" disabled={form.processing} onClick={() => dialog.current?.close()}>
+                        Kembali ke jadwal
+                    </Button>
                 </div>
             </dialog>
         </section>
