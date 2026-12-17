@@ -5,6 +5,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingQuoteController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Models\Court;
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{booking}/payment-proof', [PaymentProofController::class, 'store'])->name('bookings.proof.store');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {

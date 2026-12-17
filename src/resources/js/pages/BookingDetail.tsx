@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Head, Link, router, useRemember } from '@inertiajs/react';
-import { CircleAlert, Copy, Landmark } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Head, Link, router, useForm, useRemember } from '@inertiajs/react';
+import { CircleAlert, Copy, Landmark, Upload } from 'lucide-react';
 import { StatusBadge, TimeBanner, type BookingStatus } from '@/components/booking';
 import { dateLabel } from '@/components/booking-calendar';
 import { Layout, type Role } from '@/components/layout';
@@ -90,6 +90,71 @@ function TransferAccount({ account }: { account: Account | null }) {
     );
 }
 
+function PaymentProofForm({ booking }: { booking: BookingDetailData }) {
+    const input = useRef<HTMLInputElement>(null);
+    const [networkError, setNetworkError] = useState('');
+    const form = useForm<{ proof: File | null }>({ proof: null });
+    const error = form.errors.proof ?? networkError;
+    const percent = form.progress?.percentage;
+
+    function submit(event: React.FormEvent) {
+        event.preventDefault();
+        if (!form.data.proof) {
+            setNetworkError('Pilih berkas bukti transfer terlebih dahulu.');
+            return;
+        }
+        setNetworkError('');
+        form.post('/bookings/' + booking.id + '/payment-proof', {
+            forceFormData: true,
+            preserveScroll: true,
+            onNetworkError: () => setNetworkError('Unggah gagal karena koneksi. Coba lagi sebelum batas waktu.'),
+        });
+    }
+
+    return (
+        <form onSubmit={submit} className="grid gap-3 border-t border-border pt-3">
+            <div className="grid gap-2">
+                <label htmlFor="proof" className="text-sm font-semibold">Unggah bukti transfer</label>
+                <input
+                    ref={input}
+                    id="proof"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    disabled={form.processing}
+                    onChange={event => {
+                        form.setData('proof', event.target.files?.[0] ?? null);
+                        form.clearErrors('proof');
+                        setNetworkError('');
+                    }}
+                    aria-invalid={!!error}
+                    aria-describedby="proof-hint proof-error"
+                    className="w-full rounded-xl border border-control bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-2 file:font-semibold file:text-primary-dark"
+                />
+                <p id="proof-hint" className="text-xs text-muted-foreground">
+                    Format PDF, JPG, atau PNG. Ukuran maksimal 2 MB.
+                </p>
+            </div>
+            {error && (
+                <p role="alert" id="proof-error" className="flex items-start gap-2 rounded-xl bg-danger-light p-3 text-sm text-danger">
+                    <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{error}
+                </p>
+            )}
+            {form.processing && (
+                <div className="grid gap-1" role="status" aria-live="polite">
+                    <div className="h-2 overflow-hidden rounded-full bg-border">
+                        <div className="h-full bg-primary transition-[width]" style={{ width: (percent ?? 0) + '%' }} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">Mengunggah bukti… {Math.round(percent ?? 0)}%</p>
+                </div>
+            )}
+            <Button type="submit" loading={form.processing} disabled={!form.data.proof || form.processing}>
+                <Upload size={18} aria-hidden />
+                {error ? 'Coba unggah lagi' : 'Unggah bukti transfer'}
+            </Button>
+        </form>
+    );
+}
+
 export default function BookingDetail({ role, booking, serverTime, account }: Props) {
     const seconds = useRemainingTime(booking, serverTime);
     const status = booking.status === 'pending_payment' && !seconds ? 'expired' : booking.status;
@@ -139,7 +204,13 @@ export default function BookingDetail({ role, booking, serverTime, account }: Pr
                                 </time>.
                             </p>
                         )}
+                        {account && <PaymentProofForm booking={booking} />}
                     </>
+                )}
+                {status === 'pending_verification' && (
+                    <p className="rounded-xl bg-secondary p-4 text-sm text-primary-dark">
+                        Bukti transfer sudah diterima. Slot tetap ditahan selama admin memverifikasi pembayaran.
+                    </p>
                 )}
                 <Button asChild variant={status === 'expired' ? 'default' : 'ghost'}>
                     <Link href="/courts">{status === 'expired' ? 'Booking ulang' : 'Kembali ke pilihan lapangan'}</Link>
