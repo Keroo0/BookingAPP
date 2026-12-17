@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import { Clock3 } from 'lucide-react';
+import { TimeSlot } from '@/components/booking';
 import { dateLabel } from '@/components/booking-calendar';
+import { Button } from '@/components/ui/button';
+import { buildSlots, demoOccupancy, endLabel } from '@/lib/slot-schedule';
 
 export type BookingCourt = {
     id: number;
@@ -14,16 +18,42 @@ type Props = {
     court: BookingCourt;
     date: string;
     currentTime: string | null;
+    onChooseAnotherDate: () => void;
 };
 
-export function PlayingTime({ court, date, currentTime }: Props) {
+const displayHour = (hour: string) => hour.replace(':', '.');
+
+export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: Props) {
+    const [start, setStart] = useState<number | null>(null);
+    const [duration, setDuration] = useState(1);
+
     const day = new Date(date);
     const weekend = [0, 6].includes(day.getUTCDay());
     const rate = weekend ? court.weekend_rate : court.weekday_rate;
-    const start = Number(court.opens_at.slice(0, 2));
-    const end = Number(court.closes_at.slice(0, 2));
-    const hours = Array.from({ length: end - start }, (_, index) => String(start + index).padStart(2, '0') + ':00')
-        .filter(hour => !currentTime || hour > currentTime);
+    const slots = buildSlots(court, currentTime, demoOccupancy(court, date));
+
+    const selectable = start !== null && slots[start]?.state === 'available' ? start : null;
+    let maxDuration = 0;
+    if (selectable !== null) {
+        while (selectable + maxDuration < slots.length && slots[selectable + maxDuration].state === 'available') {
+            maxDuration += 1;
+        }
+    }
+    const chosen = selectable === null ? 0 : Math.min(duration, maxDuration);
+    const anyAvailable = slots.some(slot => slot.state === 'available');
+    const opens = Number(court.opens_at.slice(0, 2));
+
+    function chooseStart(index: number) {
+        setStart(index);
+        setDuration(1);
+    }
+
+    function stateFor(index: number) {
+        if (slots[index].state !== 'available') return slots[index].state;
+        if (selectable !== null && index >= selectable && index < selectable + chosen) return 'selected';
+
+        return 'available';
+    }
 
     return (
         <section className="grid gap-4 rounded-2xl border border-border bg-white p-5 shadow-sm" aria-label="Jam bermain">
@@ -31,17 +61,33 @@ export function PlayingTime({ court, date, currentTime }: Props) {
                 <h2 className="text-lg font-semibold"><time dateTime={date}>{dateLabel.format(day)}</time></h2>
                 <p className="mt-1 text-sm text-muted-foreground">{court.name} · Rp{rate.toLocaleString('id-ID')}/jam</p>
             </div>
-            {hours.length ? (
-                <label className="grid gap-2 text-sm font-semibold">
-                    <span className="flex items-center gap-2"><Clock3 aria-hidden size={18} /> Jam mulai (WIB)</span>
-                    <select name="start_time" defaultValue="" className="h-12 rounded-xl border border-control bg-white px-3 text-base font-normal">
-                        <option value="" disabled>Pilih jam mulai</option>
-                        {hours.map(hour => <option key={hour} value={hour}>{hour.replace(':', '.')}</option>)}
-                    </select>
-                    <span className="font-normal text-muted-foreground">Jam sesuai waktu operasional. Ketersediaan belum diperiksa.</span>
-                </label>
-            ) : (
-                <p role="status" className="text-sm text-muted-foreground">Jam bermain hari ini sudah lewat. Pilih tanggal lain.</p>
+            <div role="group" aria-label="Slot jam bermain" className="grid grid-cols-3 gap-2">
+                {slots.map((slot, index) => (
+                    <TimeSlot key={slot.hour} time={displayHour(slot.hour)} price={rate}
+                        state={stateFor(index)} onSelect={() => chooseStart(index)} />
+                ))}
+            </div>
+            {selectable !== null && (
+                <div className="grid gap-3">
+                    <p role="status" className="rounded-xl bg-secondary p-3 text-sm font-semibold text-primary-dark">
+                        Dipilih {displayHour(slots[selectable].hour)}–{endLabel(opens + selectable + chosen)} WIB ({chosen} jam)
+                    </p>
+                    <label className="grid gap-2 text-sm font-semibold">
+                        <span className="flex items-center gap-2"><Clock3 aria-hidden size={18} /> Durasi bermain</span>
+                        <select name="duration" value={chosen} onChange={event => setDuration(Number(event.target.value))}
+                            className="h-12 rounded-xl border border-control bg-white px-3 text-base font-normal">
+                            {Array.from({ length: maxDuration }, (_, index) => index + 1).map(hours => (
+                                <option key={hours} value={hours}>{hours} jam</option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            )}
+            {!anyAvailable && (
+                <div role="status" className="flex flex-col items-center gap-3 rounded-xl bg-secondary p-4 text-center text-primary-dark">
+                    <p className="font-semibold">Tidak ada slot tersedia</p>
+                    <Button type="button" variant="ghost" onClick={onChooseAnotherDate}>Pilih tanggal lain</Button>
+                </div>
             )}
         </section>
     );
