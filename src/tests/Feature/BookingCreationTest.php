@@ -156,7 +156,7 @@ class BookingCreationTest extends TestCase
         $this->actingAs($other)->postJson('/bookings', $this->payload([
             'start_time' => '08:00',
             'duration' => 1,
-        ]))->assertUnprocessable()->assertJsonValidationErrors('start_time');
+        ]))->assertConflict()->assertJsonPath('message', 'Slot baru saja diambil orang lain. Pilih jam atau tanggal lain.');
 
         $this->actingAs($other)->postJson('/bookings', $this->payload([
             'start_time' => '09:00',
@@ -180,6 +180,7 @@ class BookingCreationTest extends TestCase
         Booking::query()->update(['expires_at' => now()->subSecond()]);
 
         $this->actingAs($other)->postJson('/bookings', $this->payload())->assertCreated();
+        $this->assertDatabaseHas('bookings', ['customer_id' => $this->customer->id, 'status' => 'expired']);
         $this->assertDatabaseCount('bookings', 2);
     }
 

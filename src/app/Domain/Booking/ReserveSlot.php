@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Court;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -30,34 +31,40 @@ class ReserveSlot
 
             $startDb = $start->format('Y-m-d H:i:s');
             $endDb = $end->format('Y-m-d H:i:s');
-            $conflict = Booking::query()
+            $now = CarbonImmutable::now('UTC');
+            Booking::query()
                 ->where('court_id', $court->id)
-                ->holding()
+                ->where('status', BookingStatus::PendingPayment)
+                ->where('expires_at', '<=', $now)
                 ->whereRaw("period && tsrange(?, ?, '[)')", [$startDb, $endDb])
-                ->exists();
-
-            if ($conflict) {
-                throw new SlotUnavailable(SlotUnavailable::MESSAGE);
-            }
+                ->update(['status' => BookingStatus::Expired]);
 
             $rate = $start->isWeekend() ? $court->weekend_rate : $court->weekday_rate;
             $total = $rate * $duration;
             $deposit = intdiv($total * 3 + 5, 10);
 
-            $booking = Booking::create([
-                'court_id' => $court->id,
-                'customer_id' => $customerId,
-                'date' => $date,
-                'start_time' => $start->format('H:i:s'),
-                'end_time' => $end->format('H:i:s'),
-                'duration' => $duration,
-                'hourly_rate' => $rate,
-                'total_amount' => $total,
-                'dp_amount' => $deposit,
-                'status' => BookingStatus::PendingPayment,
-                'expires_at' => CarbonImmutable::now('UTC')->addMinutes(10),
-                'period' => DB::raw(sprintf("tsrange('%s', '%s', '[)')", $startDb, $endDb)),
-            ]);
+            try {
+                $booking = Booking::create([
+                    'court_id' => $court->id,
+                    'customer_id' => $customerId,
+                    'date' => $date,
+                    'start_time' => $start->format('H:i:s'),
+                    'end_time' => $end->format('H:i:s'),
+                    'duration' => $duration,
+                    'hourly_rate' => $rate,
+                    'total_amount' => $total,
+                    'dp_amount' => $deposit,
+                    'status' => BookingStatus::PendingPayment,
+                    'expires_at' => $now->addMinutes(10),
+                    'period' => "[$startDb,$endDb)",
+                ]);
+            } catch (QueryException $exception) {
+                if ($exception->getCode() !== '23P01' || ! str_contains($exception->getMessage(), 'bookings_no_active_overlap')) {
+                    throw $exception;
+                }
+
+                throw new SlotUnavailable(SlotUnavailable::MESSAGE, previous: $exception);
+            }
 
             $booking->update([
                 'booking_code' => sprintf('IF-%s-%03d', $start->format('ymd'), $booking->id),

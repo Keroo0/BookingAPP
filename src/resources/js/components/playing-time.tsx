@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Clock3 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CircleAlert, Clock3 } from 'lucide-react';
 import { TimeSlot } from '@/components/booking';
 import { BookingSummary, EmptySummary } from '@/components/booking-summary';
 import { dateLabel } from '@/components/booking-calendar';
@@ -31,6 +31,20 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
     const [occupancy, setOccupancy] = useState<Occupancy | null>(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
+    const [conflict, setConflict] = useState('');
+    const notice = useRef<HTMLDivElement>(null);
+
+    function refreshAfterConflict(message: string) {
+        setStart(null);
+        setDuration(1);
+        setConflict(message);
+        setOccupancy(null);
+        setAttempt(value => value + 1);
+    }
+
+    useEffect(() => {
+        if (conflict && occupancy) notice.current?.focus();
+    }, [conflict, occupancy]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -39,6 +53,7 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
         setFailed(false);
         fetch('/booking/availability?' + query, {
             signal: controller.signal,
+            cache: 'no-store',
             headers: { Accept: 'application/json' },
         }).then(response => {
             if (!response.ok) throw new Error('availability request failed');
@@ -82,6 +97,7 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
     const opens = Number(court.opens_at.slice(0, 2));
 
     function chooseStart(index: number) {
+        setConflict('');
         setStart(index);
         setDuration(1);
     }
@@ -99,6 +115,19 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
                 <h2 className="text-lg font-semibold"><time dateTime={date}>{dateLabel.format(day)}</time></h2>
                 <p className="mt-1 text-sm text-muted-foreground">{court.name} · Rp{rate.toLocaleString('id-ID')}/jam</p>
             </div>
+            {conflict && (
+                <div ref={notice} tabIndex={-1} role="alert" className="rounded-xl bg-danger-light p-3 text-sm text-danger">
+                    <p className="flex items-start gap-2">
+                        <CircleAlert size={18} aria-hidden className="mt-0.5 shrink-0" />
+                        {conflict}
+                    </p>
+                    {anyAvailable && (
+                        <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={onChooseAnotherDate}>
+                            Pilih tanggal lain
+                        </Button>
+                    )}
+                </div>
+            )}
             <div role="group" aria-label="Slot jam bermain" className="grid grid-cols-3 gap-2">
                 {slots.map((slot, index) => (
                     <TimeSlot key={slot.hour} time={displayHour(slot.hour)} price={rate}
@@ -129,7 +158,7 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
             )}
             {selectable === null ? <EmptySummary /> : (
                 <BookingSummary key={selectable + ':' + chosen} court={court} date={date}
-                    start={slots[selectable].hour} duration={chosen} />
+                    start={slots[selectable].hour} duration={chosen} onConflict={refreshAfterConflict} />
             )}
         </section>
     );
