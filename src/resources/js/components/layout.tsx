@@ -20,7 +20,7 @@ const items = {
 export type Section = keyof typeof items;
 export type Role = 'guest' | 'customer' | 'admin';
 const navigation: Record<Role, Section[]> = {
-    guest: ['home', 'pricing'],
+    guest: ['home', 'courts', 'pricing'],
     customer: ['courts', 'bookings', 'profile'],
     admin: ['dashboard', 'schedule', 'orders', 'customers', 'reports'],
 };
