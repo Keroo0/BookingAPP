@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import { TimeSlot } from '@/components/booking';
+import { BookingSummary, EmptySummary } from '@/components/booking-summary';
 import { dateLabel } from '@/components/booking-calendar';
 import { Button } from '@/components/ui/button';
 import { buildSlots, demoOccupancy, endLabel } from '@/lib/slot-schedule';
@@ -88,6 +89,10 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
                     <p className="font-semibold">Tidak ada slot tersedia</p>
                     <Button type="button" variant="ghost" onClick={onChooseAnotherDate}>Pilih tanggal lain</Button>
                 </div>
+            )}
+            {selectable === null ? <EmptySummary /> : (
+                <BookingSummary key={selectable + ':' + chosen} court={court} date={date}
+                    start={slots[selectable].hour} duration={chosen} />
             )}
         </section>
     );
