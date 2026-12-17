@@ -21,7 +21,7 @@ Route::get('/booking', function (Request $request) {
 
     return Inertia::render('Booking', [
         'role' => auth()->user()?->role ?? 'guest',
-        'court' => $court->only(['id', 'name']),
+        'court' => $court->only(['id', 'name', 'opens_at', 'closes_at', 'weekday_rate', 'weekend_rate']),
     ]);
 })->name('booking');
 
