@@ -18,7 +18,7 @@ export default function Profile({ role, user }: { role: Role; user: ProfileUser 
 
     return (
         <Layout role={role} active="profile"
-            onNavigate={section => router.visit(section === 'profile' ? '/profile' : '/')}>
+            onNavigate={section => router.visit(section === 'profile' ? '/profile' : section === 'bookings' ? '/bookings' : section === 'courts' ? '/courts' : '/')}>
             <Head title="Profil - Icon Futsal" />
             <section className="mx-auto max-w-lg overflow-hidden rounded-2xl bg-white shadow-sm">
                 <div className="p-5 sm:p-8">

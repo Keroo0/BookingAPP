@@ -19,6 +19,7 @@ type BookingDetailData = {
     dp_amount: number;
     balance: number;
     status: BookingStatus;
+    status_label?: string;
     expires_at: string | null;
 };
 
@@ -163,7 +164,7 @@ export default function BookingDetail({ role, booking, serverTime, account }: Pr
 
     return (
         <Layout role={role} active="courts"
-            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'profile' ? '/profile' : '/')}>
+            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'bookings' ? '/bookings' : section === 'profile' ? '/profile' : '/')}>
             <Head title={title + ' - Icon Futsal'} />
             <section className="mx-auto grid max-w-lg gap-4 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,7 +172,7 @@ export default function BookingDetail({ role, booking, serverTime, account }: Pr
                         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
                         <p className="mt-1 text-sm text-muted-foreground">Kode booking {booking.booking_code}</p>
                     </div>
-                    <StatusBadge status={status} />
+                    <StatusBadge status={status} label={status === booking.status ? booking.status_label : undefined} />
                 </div>
                 {paying && <TimeBanner seconds={seconds} />}
                 {status === 'expired' && (
@@ -212,9 +213,16 @@ export default function BookingDetail({ role, booking, serverTime, account }: Pr
                         Bukti transfer sudah diterima. Slot tetap ditahan selama admin memverifikasi pembayaran.
                     </p>
                 )}
-                <Button asChild variant={status === 'expired' ? 'default' : 'ghost'}>
-                    <Link href="/courts">{status === 'expired' ? 'Booking ulang' : 'Kembali ke pilihan lapangan'}</Link>
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button asChild variant={status === 'expired' ? 'default' : 'ghost'}>
+                        <Link href="/courts">{status === 'expired' ? 'Booking ulang' : 'Kembali ke pilihan lapangan'}</Link>
+                    </Button>
+                    {role === 'customer' && (
+                        <Button asChild variant="outline">
+                            <Link href="/bookings">Lihat riwayat booking</Link>
+                        </Button>
+                    )}
+                </div>
             </section>
         </Layout>
     );

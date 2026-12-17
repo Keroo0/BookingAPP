@@ -35,7 +35,7 @@ export default function Booking({ role, court }: { role: Role; court: BookingCou
 
     return (
         <Layout role={role} active="courts"
-            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'profile' ? '/profile' : '/')}>
+            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'bookings' ? '/bookings' : section === 'profile' ? '/profile' : '/')}>
             <Head title="Pilih tanggal - Icon Futsal" />
             <section className="mx-auto max-w-lg md:max-w-4xl">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

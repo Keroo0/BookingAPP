@@ -41,6 +41,31 @@ class BookingController extends Controller
         return to_route('bookings.show', $booking);
     }
 
+    public function index(Request $request): Response
+    {
+        $now = now();
+        $bookings = Booking::query()
+            ->with('court:id,name')
+            ->where('customer_id', $request->user()->id)
+            ->latest('id')
+            ->get()
+            ->map(function (Booking $booking) use ($now): array {
+                $details = $this->present($booking) + ['court' => $booking->court->name];
+                if ($booking->status === BookingStatus::PendingPayment
+                    && (! $booking->expires_at || ! $booking->expires_at->isAfter($now))) {
+                    $details['status'] = BookingStatus::Expired->value;
+                    $details['status_label'] = BookingStatus::Expired->label();
+                }
+
+                return $details;
+            });
+
+        return Inertia::render('BookingHistory', [
+            'role' => $request->user()->role,
+            'bookings' => $bookings,
+        ]);
+    }
+
     public function show(Request $request, Booking $booking): Response
     {
         abort_unless(
@@ -55,6 +80,7 @@ class BookingController extends Controller
             if (! $booking->expires_at?->isAfter($now)) {
                 // The scheduled sweep may not have run yet.
                 $details['status'] = BookingStatus::Expired->value;
+                $details['status_label'] = BookingStatus::Expired->label();
             } elseif ($request->user()->id === $booking->customer_id) {
                 $account = $this->transferAccount();
             }
@@ -101,6 +127,7 @@ class BookingController extends Controller
             'dp_amount' => $booking->dp_amount,
             'balance' => $booking->total_amount - $booking->dp_amount,
             'status' => $booking->status->value,
+            'status_label' => $booking->status->label(),
             'expires_at' => $booking->expires_at?->toIso8601String(),
         ];
     }
