@@ -4,6 +4,8 @@ use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Models\Court;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -12,6 +14,16 @@ Route::get('/', fn () => Inertia::render('Home', [
 ]))->name('home');
 
 Route::get('/courts', CourtController::class)->name('courts.index');
+
+Route::get('/booking', function (Request $request) {
+    $court = Court::active()->find($request->integer('court'));
+    abort_if(! $court, 404);
+
+    return Inertia::render('Booking', [
+        'role' => auth()->user()?->role ?? 'guest',
+        'court' => $court->only(['id', 'name']),
+    ]);
+})->name('booking');
 
 Route::middleware('guest')->group(function (): void {
     Route::inertia('/register', 'Register')->name('register');
