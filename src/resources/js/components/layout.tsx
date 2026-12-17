@@ -11,6 +11,7 @@ const items = {
     bookings: ['Booking saya', Ticket],
     profile: ['Profil', CircleUserRound],
     dashboard: ['Dashboard', LayoutDashboard],
+    verification: ['Verifikasi DP', Wallet],
     schedule: ['Jadwal', CalendarDays],
     orders: ['Kelola booking', Ticket],
     customers: ['Pelanggan', CircleUserRound],
@@ -22,7 +23,7 @@ export type Role = 'guest' | 'customer' | 'admin';
 const navigation: Record<Role, Section[]> = {
     guest: ['home', 'courts', 'pricing'],
     customer: ['courts', 'bookings', 'profile'],
-    admin: ['dashboard', 'schedule', 'orders', 'customers', 'reports'],
+    admin: ['dashboard', 'verification', 'schedule', 'orders', 'customers', 'reports'],
 };
 
 type Props = {
