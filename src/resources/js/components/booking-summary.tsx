@@ -17,6 +17,7 @@ type Selection = {
     date: string;
     start: string;
     duration: number;
+    onConflict: (message: string) => void;
 };
 
 const rupiah = (value: number) => 'Rp' + value.toLocaleString('id-ID');
@@ -40,7 +41,7 @@ function PaymentRules() {
     );
 }
 
-export function BookingSummary({ court, date, start, duration }: Selection) {
+export function BookingSummary({ court, date, start, duration, onConflict }: Selection) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [quote, setQuote] = useState<Quote | null>(null);
     const [error, setError] = useState('');
@@ -48,6 +49,20 @@ export function BookingSummary({ court, date, start, duration }: Selection) {
     const form = useForm({ court_id: court.id, date, start_time: start, duration });
     const query = new URLSearchParams({ court_id: String(court.id), date, start_time: start, duration: String(duration) });
     const url = '/booking/quote?' + query;
+
+    function reserve() {
+        form.post('/bookings', {
+            preserveScroll: true,
+            onHttpException: ({ status, data }) => {
+                if (status !== 409) return;
+
+                dialog.current?.close();
+                onConflict(typeof data === 'object' && typeof data.message === 'string'
+                    ? data.message : 'Slot tidak tersedia. Pilih jam atau tanggal lain.');
+                return false;
+            },
+        });
+    }
 
     useEffect(() => {
         const controller = new AbortController();
@@ -125,7 +140,7 @@ export function BookingSummary({ court, date, start, duration }: Selection) {
                         </p>
                     )}
                     <p className="text-sm text-muted-foreground">Slot ditahan selama 10 menit setelah booking dibuat.</p>
-                    <Button type="button" loading={form.processing} onClick={() => form.post('/bookings', { preserveScroll: true })}>
+                    <Button type="button" loading={form.processing} onClick={reserve}>
                         Buat booking
                     </Button>
                     <Button type="button" variant="outline" disabled={form.processing} onClick={() => dialog.current?.close()}>
