@@ -67,7 +67,11 @@ class CourtPageTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Booking')
                 ->where('court.id', $court->id)
-                ->where('court.name', 'Lapangan 2'));
+                ->where('court.name', 'Lapangan 2')
+                ->where('court.opens_at', '07:00:00')
+                ->where('court.closes_at', '23:00:00')
+                ->where('court.weekday_rate', 80_000)
+                ->where('court.weekend_rate', 100_000));
     }
 
     public function test_inactive_or_unknown_court_cannot_be_selected(): void

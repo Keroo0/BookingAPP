@@ -51,7 +51,8 @@ export default function Booking({ role, court }: { role: Role; court: BookingCou
                     <BookingCalendar today={today} selected={date} onSelect={selectDate} />
                     {date ? (
                         <PlayingTime key={court.id + ':' + date} court={court} date={date}
-                            currentTime={date === today ? now.slice(11) : null} />
+                            currentTime={date === today ? now.slice(11) : null}
+                            onChooseAnotherDate={() => setSelected(null)} />
                     ) : (
                         <div className="flex items-center gap-3 rounded-2xl bg-secondary p-5 text-primary-dark">
                             <CalendarDays aria-hidden className="shrink-0" />
