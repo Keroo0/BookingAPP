@@ -18,6 +18,9 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function (): void {
     Route::get('/dashboard', fn () => Inertia::render('Dashboard', [
         'role' => auth()->user()->role,
     ]))->name('dashboard');

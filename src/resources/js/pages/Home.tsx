@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { CourtMarking } from '@/components/court-marking';
 import { Layout, type Role } from '@/components/layout';
 import { useState } from 'react';
@@ -11,7 +11,8 @@ export default function Home({ role }: { role: Role }) {
     const Arrow = open ? ArrowUp : ArrowDown;
 
     return (
-        <Layout role={role} active={open ? 'pricing' : 'home'} onNavigate={section => setOpen(section === 'pricing')}>
+        <Layout role={role} active={open ? 'pricing' : 'home'}
+            onNavigate={section => section === 'pricing' ? setOpen(open) : router.visit('/')}>
             {flash.registered === true && (
                 <p role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-secondary p-4 font-semibold text-primary-dark">
                     <CircleCheck size={20} aria-hidden /> Akun pelanggan berhasil dibuat.

@@ -71,9 +71,14 @@ export function Layout({ role, active, onNavigate, children }: Props) {
                             );
                         })}
                         {role !== 'guest' && (
-                            <Button variant="ghost" size="sm" className="justify-start" onClick={() => router.post('/logout')}>
-                                <LogOut size={18} aria-hidden />Keluar
-                            </Button>
+                            <>
+                                <span className="self-center rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary-dark">
+                                    {role === 'admin' ? 'Admin' : 'Pelanggan'}
+                                </span>
+                                <Button variant="ghost" size="sm" className="justify-start" onClick={() => router.post('/logout')}>
+                                    <LogOut size={18} aria-hidden />Keluar
+                                </Button>
+                            </>
                         )}
                     </nav>
                 </div>
