@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BookingQuoteController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProfileController;
@@ -14,6 +15,7 @@ Route::get('/', fn () => Inertia::render('Home', [
 ]))->name('home');
 
 Route::get('/courts', CourtController::class)->name('courts.index');
+Route::get('/booking/quote', BookingQuoteController::class)->name('booking.quote');
 
 Route::get('/booking', function (Request $request) {
     $court = Court::active()->find($request->integer('court'));

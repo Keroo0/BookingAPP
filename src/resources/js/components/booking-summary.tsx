@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Clock3 } from 'lucide-react';
+import { dateLabel } from '@/components/booking-calendar';
+import { Button } from '@/components/ui/button';
+
+type Quote = {
+    hourly_rate: number;
+    total: number;
+    deposit: number;
+    balance: number;
+    end_time: string;
+};
+
+type Selection = {
+    court: { id: number; name: string };
+    date: string;
+    start: string;
+    duration: number;
+};
+
+const rupiah = (value: number) => 'Rp' + value.toLocaleString('id-ID');
+
+export function EmptySummary() {
+    return (
+        <div className="grid gap-3">
+            <p className="text-sm text-muted-foreground">Pilih tanggal dan jam untuk melihat rincian biaya.</p>
+            <Button type="button" disabled>Lanjut bayar</Button>
+        </div>
+    );
+}
+
+function PaymentRules() {
+    return (
+        <div className="grid gap-2 rounded-xl bg-warning-light p-4 text-sm text-warning">
+            <p className="flex items-center gap-2 font-semibold"><Clock3 size={18} aria-hidden /> Batas pembayaran 10 menit</p>
+            <p>Bayar DP 30% dan unggah bukti dalam 10 menit setelah booking dibuat agar pesanan tidak kedaluwarsa.</p>
+            <p>DP hangus jika kamu membatalkan booking yang sudah dikonfirmasi atau terlambat lebih dari 30 menit.</p>
+        </div>
+    );
+}
+
+export function BookingSummary({ court, date, start, duration }: Selection) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [quote, setQuote] = useState<Quote | null>(null);
+    const [error, setError] = useState('');
+    const [attempt, setAttempt] = useState(0);
+    const query = new URLSearchParams({ court_id: String(court.id), date, start_time: start, duration: String(duration) });
+    const url = '/booking/quote?' + query;
+
+    useEffect(() => {
+        const controller = new AbortController();
+        async function load() {
+            try {
+                const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+                if (!response.ok) {
+                    setError(response.status === 422 || response.status === 404
+                        ? 'Jadwal tidak lagi tersedia. Pilih lapangan atau jam lain.'
+                        : 'Rincian biaya gagal dimuat.');
+                    return;
+                }
+                setQuote(await response.json());
+            } catch {
+                if (!controller.signal.aborted) setError('Rincian biaya gagal dimuat.');
+            }
+        }
+        load();
+        return () => controller.abort();
+    }, [url, attempt]);
+
+    if (!quote) {
+        return (
+            <div className="grid gap-3">
+                {error ? (
+                    <div role="alert" className="rounded-xl bg-danger-light p-3 text-sm text-danger">
+                        <p>{error}</p>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => { setError(''); setAttempt(attempt + 1); }}>
+                            Coba lagi
+                        </Button>
+                    </div>
+                ) : (
+                    <div role="status" className="grid gap-3 motion-safe:animate-pulse">
+                        <span className="sr-only">Menghitung biaya</span>
+                        <div className="h-8 rounded bg-border" />
+                        <div className="h-5 w-2/3 rounded bg-border" />
+                    </div>
+                )}
+                <Button type="button" disabled>Lanjut bayar</Button>
+            </div>
+        );
+    }
+
+    const details = (
+        <div className="grid gap-3">
+            <div>
+                <p className="font-semibold">{court.name} · {dateLabel.format(new Date(date))}</p>
+                <p className="text-sm text-muted-foreground">{start}–{quote.end_time} WIB · {duration} jam × {rupiah(quote.hourly_rate)}</p>
+            </div>
+            <dl className="grid grid-cols-[1fr_auto] items-baseline gap-2 border-t border-border pt-3 text-sm tabular-nums [&>dd]:text-right [&>dd]:font-semibold">
+                <dt>Total sewa</dt><dd>{rupiah(quote.total)}</dd>
+                <dt className="font-semibold text-primary-dark">DP 30%</dt>
+                <dd className="text-xl text-primary-dark">{rupiah(quote.deposit)}</dd>
+                <dt>Sisa di lokasi</dt><dd>{rupiah(quote.balance)}</dd>
+            </dl>
+        </div>
+    );
+
+    return (
+        <section className="grid gap-4 border-t border-border pt-4">
+            <h2 className="text-lg font-semibold">Ringkasan biaya</h2>
+            <div aria-live="polite">{details}</div>
+            <PaymentRules />
+            <Button type="button" onClick={() => dialog.current?.showModal()}>
+                Lanjut bayar <ArrowRight aria-hidden size={18} />
+            </Button>
+            <dialog ref={dialog} aria-labelledby="confirm-title" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-5 text-foreground backdrop:bg-black/50">
+                <div className="grid gap-4">
+                    <h2 id="confirm-title" className="text-xl font-bold">Konfirmasi booking</h2>
+                    {details}
+                    <PaymentRules />
+                    <p className="text-sm text-muted-foreground">Pembayaran online belum tersedia. Slot belum ditahan.</p>
+                    <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>Kembali ke jadwal</Button>
+                </div>
+            </dialog>
+        </section>
+    );
+}

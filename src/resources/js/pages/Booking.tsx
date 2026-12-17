@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+import { EmptySummary } from '@/components/booking-summary';
 import { BookingCalendar } from '@/components/booking-calendar';
 import { PlayingTime, type BookingCourt } from '@/components/playing-time';
 import { Layout, type Role } from '@/components/layout';
@@ -54,9 +54,8 @@ export default function Booking({ role, court }: { role: Role; court: BookingCou
                             currentTime={date === today ? now.slice(11) : null}
                             onChooseAnotherDate={() => setSelected(null)} />
                     ) : (
-                        <div className="flex items-center gap-3 rounded-2xl bg-secondary p-5 text-primary-dark">
-                            <CalendarDays aria-hidden className="shrink-0" />
-                            <p>Pilih tanggal di kalender untuk melihat jam bermain.</p>
+                        <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                            <EmptySummary />
                         </div>
                     )}
                 </div>
