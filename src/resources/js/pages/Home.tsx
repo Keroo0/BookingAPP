@@ -1,17 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import { CourtMarking } from '@/components/court-marking';
-import { Layout } from '@/components/layout';
+import { Layout, type Role } from '@/components/layout';
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, CircleCheck, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function Home() {
+export default function Home({ role }: { role: Role }) {
     const { flash } = usePage();
     const [open, setOpen] = useState(() => window.location.hash === '#tarif');
     const Arrow = open ? ArrowUp : ArrowDown;
 
     return (
-        <Layout role="guest" active={open ? 'pricing' : 'home'} onNavigate={section => setOpen(section === 'pricing')}>
+        <Layout role={role} active={open ? 'pricing' : 'home'} onNavigate={section => setOpen(section === 'pricing')}>
             {flash.registered === true && (
                 <p role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-secondary p-4 font-semibold text-primary-dark">
                     <CircleCheck size={20} aria-hidden /> Akun pelanggan berhasil dibuat.
@@ -28,10 +28,15 @@ export default function Home() {
                 <Button variant="outline" className="w-full sm:ml-auto sm:w-auto" aria-expanded={open} aria-controls="tarif" onClick={() => setOpen(!open)}>
                     {open ? 'Tutup tarif' : 'Lihat tarif'} <Arrow size={18} />
                 </Button>
-                {flash.registered !== true && (
-                    <Button asChild className="w-full sm:w-auto">
-                        <Link href="/register">Daftar <ArrowRight size={18} aria-hidden /></Link>
-                    </Button>
+                {role === 'guest' && flash.registered !== true && (
+                    <>
+                        <Button asChild variant="outline" className="w-full sm:w-auto">
+                            <Link href="/login">Masuk</Link>
+                        </Button>
+                        <Button asChild className="w-full sm:w-auto">
+                            <Link href="/register">Daftar <ArrowRight size={18} aria-hidden /></Link>
+                        </Button>
+                    </>
                 )}
             </div>
             <dl id="tarif" hidden={!open} className="divide-y divide-border rounded-2xl bg-white px-5 shadow-sm">

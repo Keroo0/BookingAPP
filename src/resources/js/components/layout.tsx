@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, ChartColumn, CircleUserRound, House, LayoutDashboard, Menu, Ticket, Wallet, X } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { CalendarDays, ChartColumn, CircleUserRound, House, LayoutDashboard, LogOut, Menu, Ticket, Wallet, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -69,6 +70,11 @@ export function Layout({ role, active, onNavigate, children }: Props) {
                                 </Button>
                             );
                         })}
+                        {role !== 'guest' && (
+                            <Button variant="ghost" size="sm" className="justify-start" onClick={() => router.post('/logout')}>
+                                <LogOut size={18} aria-hidden />Keluar
+                            </Button>
+                        )}
                     </nav>
                 </div>
             </header>
