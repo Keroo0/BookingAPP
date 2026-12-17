@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -24,6 +25,11 @@ Route::middleware(['auth', 'role:admin'])->group(function (): void {
     Route::get('/dashboard', fn () => Inertia::render('Dashboard', [
         'role' => auth()->user()->role,
     ]))->name('dashboard');
+});
+
+Route::middleware(['auth', 'role:customer'])->group(function (): void {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
 if (app()->environment('local', 'testing')) {

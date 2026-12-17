@@ -12,7 +12,7 @@ export default function Home({ role }: { role: Role }) {
 
     return (
         <Layout role={role} active={open ? 'pricing' : 'home'}
-            onNavigate={section => section === 'pricing' ? setOpen(open) : router.visit('/')}>
+            onNavigate={section => section === 'pricing' ? setOpen(open) : router.visit(section === 'profile' ? '/profile' : '/')}>
             {flash.registered === true && (
                 <p role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-secondary p-4 font-semibold text-primary-dark">
                     <CircleCheck size={20} aria-hidden /> Akun pelanggan berhasil dibuat.
