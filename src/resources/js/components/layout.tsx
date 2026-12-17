@@ -26,7 +26,7 @@ const navigation: Record<Role, Section[]> = {
 
 type Props = {
     role: Role;
-    active: Section;
+    active?: Section;
     onNavigate: (section: Section) => void;
     children: ReactNode;
 };
