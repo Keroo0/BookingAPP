@@ -1,3 +1,4 @@
+import { ProposalSummary, type Proposal } from '@/components/change-schedule';
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { CircleAlert } from 'lucide-react';
@@ -35,6 +36,7 @@ type AdminBooking = {
     customer: { id: number; name: string; phone: string; email: string };
     dp_status: string | null;
     settled: boolean;
+    reschedule: Proposal | null;
     payments: PaymentRecord[];
 };
 
@@ -55,6 +57,16 @@ export default function AdminBookingDetail({ role, booking, statuses }: {
     const [settling, setSettling] = useState(false);
     const [statusError, setStatusError] = useState('');
     const [settlementError, setSettlementError] = useState('');
+
+    function decide(decision: 'approved' | 'rejected') {
+        setSaving(true);
+        setStatusError('');
+        router.post('/admin/bookings/' + booking.id + '/reschedule', { decision }, {
+            preserveScroll: true,
+            onFinish: () => setSaving(false),
+            onError: errors => setStatusError(errors.schedule ?? 'Gagal memproses perubahan jadwal.'),
+        });
+    }
 
     function updateStatus() {
         if (!status) return;
@@ -124,7 +136,7 @@ export default function AdminBookingDetail({ role, booking, statuses }: {
                     </div>
                     <dl className="grid grid-cols-[1fr_auto] gap-1 border-t border-border pt-2 text-sm tabular-nums [&>dd]:text-right [&>dd]:font-semibold">
                         <dt>Total sewa</dt><dd>{rupiah(booking.total_amount)}</dd>
-                        <dt>DP 30%</dt><dd>{rupiah(booking.dp_amount)}</dd>
+                        <dt>DP awal</dt><dd>{rupiah(booking.dp_amount)}</dd>
                         <dt>Sisa pembayaran</dt><dd>{rupiah(booking.balance)}</dd>
                         <dt>Status DP</dt><dd>{booking.dp_status ? paymentStatusLabel[booking.dp_status] ?? booking.dp_status : 'Belum ada'}</dd>
                         <dt>Pelunasan</dt><dd>{booking.settled ? 'Sudah dicatat' : 'Belum dicatat'}</dd>
@@ -162,6 +174,17 @@ export default function AdminBookingDetail({ role, booking, statuses }: {
 
                 <section className="grid content-start gap-3 rounded-2xl border border-border bg-white p-4 shadow-sm lg:col-span-2">
                     <h2 className="text-lg font-semibold">Tindakan admin</h2>
+
+                    {booking.status === 'reschedule_requested' && booking.reschedule && (
+                        <div className="grid gap-3">
+                            <h3 className="font-semibold">Usulan pengganti untuk {booking.date} ? {booking.start_time} WIB</h3>
+                            <ProposalSummary proposal={booking.reschedule} />
+                            <div className="flex flex-wrap gap-2">
+                                <Button disabled={saving} onClick={() => decide('approved')}>Setujui jadwal</Button>
+                                <Button disabled={saving} variant="outline" onClick={() => decide('rejected')}>Tolak pengajuan</Button>
+                            </div>
+                        </div>
+                    )}
 
                     {booking.status === 'confirmed' && (
                         <div className="grid gap-2">

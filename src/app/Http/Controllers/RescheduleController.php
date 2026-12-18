@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Booking\ExpireBookings;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Court;
@@ -49,6 +50,35 @@ class RescheduleController extends Controller
 
             return $proposal;
         });
+    }
+
+    public function decide(Request $request, Booking $booking, ExpireBookings $expired): RedirectResponse
+    {
+        $decision = $request->validate(['decision' => 'required|in:approved,rejected'])['decision'];
+        DB::transaction(function () use ($booking, $decision, $expired) {
+            $court = Court::lockForUpdate()->findOrFail($booking->court_id);
+            $current = Booking::lockForUpdate()->findOrFail($booking->id);
+            $proposal = $current->reschedule;
+            if ($current->status !== BookingStatus::RescheduleRequested || ($proposal['decision'] ?? null) !== 'pending') {
+                throw ValidationException::withMessages(['schedule' => 'Pengajuan tidak lagi aktif.']);
+            }
+            if ($decision === 'approved') {
+                if (! $court->is_active || CarbonImmutable::parse($current->date.' '.$current->start_time, 'Asia/Jakarta')->lessThanOrEqualTo(now())) {
+                    throw ValidationException::withMessages(['schedule' => 'Lapangan tidak aktif atau jadwal awal sudah dimulai.']);
+                }
+                $start = $this->available($current, $court, $proposal['date'], $proposal['start_time']);
+                $end = $start->addHours($current->duration);
+                $from = $start->toDateTimeString();
+                $until = $end->toDateTimeString();
+                $expired->releaseOverlapping($court->id, $from, $until);
+                $current->fill(['date' => $proposal['date'], 'start_time' => $start->toTimeString(), 'end_time' => $end->toTimeString(),
+                    'period' => "[$from,$until)", 'hourly_rate' => $proposal['rate'], 'total_amount' => $current->total_amount + max(0, $proposal['difference'])]);
+            }
+            $proposal['decision'] = $decision;
+            $current->update(['reschedule' => $proposal, 'status' => BookingStatus::Confirmed]);
+        });
+
+        return back();
     }
 
     private function available(Booking $booking, Court $court, string $date, string $time): CarbonImmutable

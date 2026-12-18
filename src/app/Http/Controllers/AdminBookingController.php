@@ -87,6 +87,7 @@ class AdminBookingController extends Controller
         return Inertia::render('AdminBookingDetail', [
             'role' => $request->user()->role,
             'booking' => $this->present($booking) + [
+                'reschedule' => $booking->reschedule,
                 'payments' => $booking->payments->map(fn (Payment $payment): array => [
                     'id' => $payment->id,
                     'type' => $payment->type,
