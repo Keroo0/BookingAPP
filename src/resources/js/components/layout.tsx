@@ -37,6 +37,7 @@ export function Layout({ role, active, onNavigate, children }: Props) {
     const [open, setOpen] = useState(false);
     function navigate(section: Section) {
         setOpen(false);
+        if (role === 'admin' && section === 'schedule') return router.visit('/admin/schedule');
         onNavigate(section);
     }
 

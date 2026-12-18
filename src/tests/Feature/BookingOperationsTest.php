@@ -1,0 +1,51 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Booking\ReserveSlot;
+use App\Models\Booking;
+use App\Models\Court;
+use App\Models\User;
+use Database\Seeders\CourtSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+class BookingOperationsTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private User $admin;
+
+    private User $customer;
+
+    private int $court;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->travelTo(now('UTC')->setDate(2030, 1, 1)->setTime(2, 30));
+        $this->seed(CourtSeeder::class);
+        $this->court = Court::where('name', 'Lapangan 1')->sole()->id;
+        $this->admin = User::factory()->create(['role' => 'admin']);
+        $this->customer = User::factory()->create(['role' => 'customer']);
+    }
+
+    private function reserve(): Booking
+    {
+        return app(ReserveSlot::class)->handle($this->court, $this->customer->id, '2030-01-07', '07:00', 2);
+    }
+
+    public function test_blocks_are_exclusive_and_reversible(): void
+    {
+        $url = '/admin/schedule/'.$this->court;
+        $data = ['date' => '2030-01-07', 'start_time' => '08:00', 'blocked' => true];
+        $this->actingAs($this->customer)->put($url, $data)->assertForbidden();
+        $this->actingAs($this->admin)->put($url, $data)->assertSessionHasNoErrors();
+        $this->getJson('/booking/availability?date=2030-01-07&court_id='.$this->court)->assertJsonPath('booked', ['08:00']);
+        $this->actingAs($this->customer)->postJson('/bookings', ['court_id' => $this->court, 'date' => $data['date'], 'start_time' => '07:00', 'duration' => 2])->assertConflict();
+        $this->actingAs($this->admin)->put($url, ['blocked' => false] + $data)->assertSessionHasNoErrors();
+        $this->reserve();
+        $this->put($url, $data)->assertSessionHasErrors('start_time');
+    }
+}
