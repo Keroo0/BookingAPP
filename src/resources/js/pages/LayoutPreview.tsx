@@ -7,7 +7,7 @@ const roles = { guest: 'Pengunjung', customer: 'Pelanggan', admin: 'Admin' };
 const states = { ready: 'Tampil', loading: 'Memuat', empty: 'Kosong', error: 'Gagal' };
 const titles: Record<Section, string> = {
     home: 'Beranda', pricing: 'Tarif lapangan', courts: 'Cari lapangan', bookings: 'Booking saya',
-    profile: 'Profil saya', dashboard: 'Dashboard admin', schedule: 'Jadwal lapangan',
+    profile: 'Profil saya', dashboard: 'Dashboard admin', verification: 'Verifikasi DP', schedule: 'Jadwal lapangan',
     orders: 'Kelola booking', customers: 'Daftar pelanggan', reports: 'Laporan transaksi',
 };
 

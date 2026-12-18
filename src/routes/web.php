@@ -6,6 +6,7 @@ use App\Http\Controllers\BookingQuoteController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PaymentProofController;
+use App\Http\Controllers\PaymentVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Models\Court;
@@ -49,6 +50,10 @@ Route::middleware(['auth', 'role:admin'])->group(function (): void {
     Route::get('/dashboard', fn () => Inertia::render('Dashboard', [
         'role' => auth()->user()->role,
     ]))->name('dashboard');
+    Route::get('/payments/verification', [PaymentVerificationController::class, 'index'])->name('payments.verification.index');
+    Route::get('/payments/{payment}/proof', [PaymentVerificationController::class, 'proof'])->name('payments.proof');
+    Route::post('/payments/{payment}/approve', [PaymentVerificationController::class, 'approve'])->name('payments.approve');
+    Route::post('/payments/{payment}/reject', [PaymentVerificationController::class, 'reject'])->name('payments.reject');
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
