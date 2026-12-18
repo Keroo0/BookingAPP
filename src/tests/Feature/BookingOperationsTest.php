@@ -71,4 +71,24 @@ class BookingOperationsTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/customers?customer='.$this->customer->id.'&search='.$this->customer->phone)
             ->assertInertia(fn (AssertableInertia $page) => $page->has('customers', 1)->missing('customers.0.password')->has('history', 1)->where('history.0.id', $booking->id));
     }
+
+    private function confirmed(): Booking
+    {
+        $booking = $this->reserve();
+        $booking->update(['status' => 'confirmed']);
+
+        return $booking;
+    }
+
+    public function test_request_keeps_original_and_previews_weekend_price(): void
+    {
+        $booking = $this->confirmed();
+        $url = '/bookings/'.$booking->id.'/reschedule';
+        $this->actingAs(User::factory()->create(['role' => 'customer']))->post($url)->assertForbidden();
+        $this->actingAs($this->customer)->getJson($url.'?date=2030-01-12&start_time=09:00')->assertJsonPath('difference', 40000);
+        $data = ['date' => '2030-01-12', 'start_time' => '09:00'];
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'reschedule_requested', 'date' => '2030-01-07']);
+        $this->post($url, $data)->assertSessionHasErrors('schedule');
+    }
 }

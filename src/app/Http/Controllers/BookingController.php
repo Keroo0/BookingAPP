@@ -115,6 +115,7 @@ class BookingController extends Controller
     {
         return [
             'id' => $booking->id,
+            'reschedule' => $booking->reschedule,
             'booking_code' => $booking->booking_code,
             'court_id' => $booking->court_id,
             'customer_id' => $booking->customer_id,
