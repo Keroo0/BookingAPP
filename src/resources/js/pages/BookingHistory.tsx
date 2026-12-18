@@ -79,6 +79,15 @@ export default function BookingHistory({ role, bookings }: { role: Role; booking
                                         <Link href={'/bookings/' + booking.id}>Lihat detail</Link>
                                     </Button>
                                 )}
+                                {['confirmed', 'reschedule_requested'].includes(booking.status) && (
+                                    <Button variant="outline" size="sm" className="text-danger" onClick={() => {
+                                        if (!window.confirm('Batalkan booking ' + booking.booking_code + '? DP akan hangus dan tidak dapat dikembalikan.')) return;
+                                        router.post('/bookings/' + booking.id + '/cancel', { confirmed: true }, {
+                                            preserveScroll: true,
+                                            onError: errors => window.alert(errors.status ?? 'Gagal membatalkan booking.'),
+                                        });
+                                    }}>Batalkan booking</Button>
+                                )}
                                 {bookAgain.includes(booking.status) && (
                                     <Button asChild size="sm">
                                         <Link href="/courts">Booking ulang</Link>

@@ -6,6 +6,7 @@ use App\Domain\Payment\VerifyPayment;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,15 +20,22 @@ class ManageBooking
         BookingStatus::Completed,
     ];
 
-    public function changeStatus(int $bookingId, BookingStatus $target): Booking
+    public function changeStatus(int $bookingId, BookingStatus $target, bool $byCustomer = false): Booking
     {
-        return DB::transaction(function () use ($bookingId, $target): Booking {
+        return DB::transaction(function () use ($bookingId, $target, $byCustomer): Booking {
             $booking = Booking::query()->lockForUpdate()->findOrFail($bookingId);
 
             if ($booking->status === $target) {
                 return $booking;
             }
 
+            $start = CarbonImmutable::parse($booking->date.' '.$booking->start_time, 'Asia/Jakarta');
+            if ($byCustomer && ($target !== BookingStatus::Cancelled || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::RescheduleRequested], true) || $start->lessThanOrEqualTo(now()))) {
+                throw ValidationException::withMessages(['status' => 'Pembatalan hanya sebelum jadwal bermain untuk booking terkonfirmasi.']);
+            }
+            if ($target === BookingStatus::NoShow && now()->lessThanOrEqualTo($start->addMinutes(30))) {
+                throw ValidationException::withMessages(['status' => 'Tidak hadir hanya setelah lewat 30 menit dari jam mulai.']);
+            }
             if ($target === BookingStatus::Confirmed) {
                 throw ValidationException::withMessages(['status' => 'Konfirmasi booking hanya melalui verifikasi DP.']);
             }
@@ -37,7 +45,7 @@ class ManageBooking
             }
 
             if ($target === BookingStatus::Cancelled
-                && ! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::PendingVerification, BookingStatus::Confirmed], true)) {
+                && ! in_array($booking->status, [BookingStatus::PendingPayment, BookingStatus::PendingVerification, BookingStatus::Confirmed, BookingStatus::RescheduleRequested], true)) {
                 throw ValidationException::withMessages(['status' => 'Booking dengan status ini tidak dapat dibatalkan.']);
             }
 
@@ -54,6 +62,9 @@ class ManageBooking
                 }
             }
 
+            if ($target === BookingStatus::Cancelled && $booking->status === BookingStatus::RescheduleRequested) {
+                $booking->reschedule = array_merge($booking->reschedule ?? [], ['decision' => 'cancelled']);
+            }
             $booking->update(['status' => $target]);
 
             return $booking;

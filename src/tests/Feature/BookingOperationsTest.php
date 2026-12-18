@@ -125,4 +125,18 @@ class BookingOperationsTest extends TestCase
         $this->actingAs($this->admin)->post('/admin'.$path, ['decision' => 'approved'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'date' => '2030-01-14', 'total_amount' => 200000, 'dp_amount' => 60000]);
     }
+
+    public function test_cancellation_requires_owner_confirmation_and_keeps_dp(): void
+    {
+        $booking = $this->confirmed();
+        $payment = $booking->payments()->create(['type' => 'dp', 'amount' => 48000, 'status' => 'verified']);
+        $url = '/bookings/'.$booking->id.'/cancel';
+        $this->actingAs(User::factory()->create(['role' => 'customer']))->post($url, ['confirmed' => true])->assertForbidden();
+        $this->actingAs($this->customer)->post($url)->assertSessionHasErrors('confirmed');
+        $this->assertSame('confirmed', $booking->fresh()->status->value);
+        $this->post($url, ['confirmed' => true])->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $booking->fresh()->status->value);
+        $this->assertSame('verified', $payment->fresh()->status);
+        $this->reserve();
+    }
 }

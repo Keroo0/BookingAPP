@@ -70,6 +70,7 @@ export default function AdminBookingDetail({ role, booking, statuses }: {
 
     function updateStatus() {
         if (!status) return;
+        if (status === 'cancelled' && !window.confirm('Batalkan booking ini? DP yang dibayar akan hangus.')) return;
         setSaving(true);
         setStatusError('');
         router.patch('/admin/bookings/' + booking.id + '/status', { status }, {
