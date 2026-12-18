@@ -73,6 +73,7 @@ Route::middleware(['auth', 'role:admin'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
+    Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
     Route::get('/bookings/{booking}/reschedule', [RescheduleController::class, 'preview']);
     Route::post('/bookings/{booking}/reschedule', [RescheduleController::class, 'store']);
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');

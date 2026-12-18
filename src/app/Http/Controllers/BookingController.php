@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Booking\ManageBooking;
 use App\Domain\Booking\ReserveSlot;
 use App\Domain\Booking\SlotUnavailable;
 use App\Enums\BookingStatus;
@@ -39,6 +40,15 @@ class BookingController extends Controller
         }
 
         return to_route('bookings.show', $booking);
+    }
+
+    public function cancel(Request $request, Booking $booking, ManageBooking $manage): RedirectResponse
+    {
+        abort_unless($request->user()->id === $booking->customer_id, 403);
+        $request->validate(['confirmed' => 'accepted']);
+        $manage->changeStatus($booking->id, BookingStatus::Cancelled, true);
+
+        return back();
     }
 
     public function index(Request $request): Response

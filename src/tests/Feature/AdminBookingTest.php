@@ -274,6 +274,9 @@ class AdminBookingTest extends TestCase
             ->patch(route('admin.bookings.status', $pending), ['status' => 'no_show'])
             ->assertSessionHasErrors('status');
 
+        $this->travelTo(now('UTC')->setDate(2030, 1, 7)->setTime(2, 30, 0));
+        $this->patch(route('admin.bookings.status', $confirmed), ['status' => 'no_show'])->assertSessionHasErrors('status');
+        $this->travel(1)->seconds();
         $this->actingAs($this->admin)
             ->patch(route('admin.bookings.status', $confirmed), ['status' => 'no_show'])
             ->assertSessionHasNoErrors();

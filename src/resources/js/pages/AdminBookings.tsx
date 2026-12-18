@@ -74,6 +74,7 @@ export default function AdminBookings({ role, bookings, filters, statuses, manua
 
     function changeStatus(booking: AdminBooking, target: string) {
         if (!target) return;
+        if (target === 'cancelled' && !window.confirm('Batalkan booking ' + booking.booking_code + '? DP yang dibayar akan hangus.')) return;
         setUpdating(booking.id);
         setUpdateError('');
         router.patch('/admin/bookings/' + booking.id + '/status', { status: target }, {
