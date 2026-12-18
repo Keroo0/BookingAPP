@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, Clock3 } from 'lucide-react';
 import { TimeSlot } from '@/components/booking';
-import { BookingSummary, EmptySummary } from '@/components/booking-summary';
+import { BookingSummary, EmptySummary, type CustomerOption } from '@/components/booking-summary';
 import { dateLabel } from '@/components/booking-calendar';
 import { PageState } from '@/components/page-state';
 import { Button } from '@/components/ui/button';
@@ -21,11 +21,12 @@ type Props = {
     date: string;
     currentTime: string | null;
     onChooseAnotherDate: () => void;
+    customers?: CustomerOption[];
 };
 
 const displayHour = (hour: string) => hour.replace(':', '.');
 
-export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: Props) {
+export function PlayingTime({ court, date, currentTime, onChooseAnotherDate, customers = [] }: Props) {
     const [start, setStart] = useState<number | null>(null);
     const [duration, setDuration] = useState(1);
     const [occupancy, setOccupancy] = useState<Occupancy | null>(null);
@@ -158,7 +159,8 @@ export function PlayingTime({ court, date, currentTime, onChooseAnotherDate }: P
             )}
             {selectable === null ? <EmptySummary /> : (
                 <BookingSummary key={selectable + ':' + chosen} court={court} date={date}
-                    start={slots[selectable].hour} duration={chosen} onConflict={refreshAfterConflict} />
+                    start={slots[selectable].hour} duration={chosen} onConflict={refreshAfterConflict}
+                    customers={customers} />
             )}
         </section>
     );

@@ -51,7 +51,7 @@ export default function Dashboard({ role, today, metrics, revenue, courts }: {
     }
 
     function navigate(section: string) {
-        router.visit(section === 'dashboard' ? '/dashboard' : section === 'verification' ? '/payments/verification' : '/');
+        router.visit(section === 'dashboard' ? '/dashboard' : section === 'verification' ? '/payments/verification' : section === 'orders' ? '/admin/bookings' : '/');
     }
 
     const cards = [

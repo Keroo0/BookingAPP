@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { EmptySummary } from '@/components/booking-summary';
 import { BookingCalendar } from '@/components/booking-calendar';
 import { PlayingTime, type BookingCourt } from '@/components/playing-time';
+import type { CustomerOption } from '@/components/booking-summary';
 import { Layout, type Role } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 
@@ -11,7 +12,7 @@ function nowInWib() {
     return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
-export default function Booking({ role, court }: { role: Role; court: BookingCourt }) {
+export default function Booking({ role, court, customers = [] }: { role: Role; court: BookingCourt; customers?: CustomerOption[] }) {
     const [now, setNow] = useState(nowInWib);
     const [selected, setSelected] = useState<string | null>(null);
     const today = now.slice(0, 10);
@@ -35,7 +36,7 @@ export default function Booking({ role, court }: { role: Role; court: BookingCou
 
     return (
         <Layout role={role} active="courts"
-            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'bookings' ? '/bookings' : section === 'profile' ? '/profile' : '/')}>
+            onNavigate={section => router.visit(section === 'courts' ? '/courts' : section === 'bookings' ? '/bookings' : section === 'profile' ? '/profile' : section === 'orders' ? '/admin/bookings' : section === 'dashboard' ? '/dashboard' : section === 'verification' ? '/payments/verification' : '/')}>
             <Head title="Pilih tanggal - Icon Futsal" />
             <section className="mx-auto max-w-lg md:max-w-4xl">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -52,7 +53,7 @@ export default function Booking({ role, court }: { role: Role; court: BookingCou
                     {date ? (
                         <PlayingTime key={court.id + ':' + date} court={court} date={date}
                             currentTime={date === today ? now.slice(11) : null}
-                            onChooseAnotherDate={() => setSelected(null)} />
+                            onChooseAnotherDate={() => setSelected(null)} customers={customers} />
                     ) : (
                         <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
                             <EmptySummary />
