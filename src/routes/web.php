@@ -11,6 +11,7 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\RescheduleController;
 use App\Http\Controllers\ScheduleController;
 use App\Models\Court;
 use App\Models\User;
@@ -71,6 +72,8 @@ Route::middleware(['auth', 'role:admin'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
+    Route::get('/bookings/{booking}/reschedule', [RescheduleController::class, 'preview']);
+    Route::post('/bookings/{booking}/reschedule', [RescheduleController::class, 'store']);
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

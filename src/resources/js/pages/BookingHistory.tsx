@@ -1,3 +1,4 @@
+import { ChangeSchedule, type Proposal } from '@/components/change-schedule';
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { BookingCard, type BookingStatus } from '@/components/booking';
@@ -19,6 +20,7 @@ type HistoryBooking = {
     balance: number;
     status: BookingStatus;
     status_label?: string;
+    reschedule: Proposal | null;
 };
 
 const bookAgain: BookingStatus[] = ['completed', 'cancelled', 'expired', 'no_show'];
@@ -65,6 +67,8 @@ export default function BookingHistory({ role, bookings }: { role: Role; booking
                             deposit={booking.dp_amount}
                             code={booking.booking_code}
                         >
+                            {(booking.status === 'confirmed' || booking.status === 'reschedule_requested') &&
+                                <ChangeSchedule id={booking.id} proposal={booking.reschedule} />}
                             <div className="flex flex-wrap gap-2">
                                 {booking.status === 'pending_payment' ? (
                                     <Button asChild size="sm">

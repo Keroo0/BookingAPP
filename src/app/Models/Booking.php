@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'booking_code', 'court_id', 'customer_id', 'date', 'start_time', 'end_time', 'duration',
-    'hourly_rate', 'total_amount', 'dp_amount', 'status', 'expires_at', 'period',
+    'hourly_rate', 'total_amount', 'dp_amount', 'status', 'expires_at', 'period', 'reschedule',
 ])]
 class Booking extends Model
 {
@@ -22,6 +22,7 @@ class Booking extends Model
         return [
             'status' => BookingStatus::class,
             'expires_at' => 'datetime',
+            'reschedule' => 'array',
         ];
     }
 
