@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Booking\ManageBooking;
 use App\Domain\Booking\ReserveSlot;
 use App\Models\Booking;
 use App\Models\Court;
@@ -138,5 +139,20 @@ class BookingOperationsTest extends TestCase
         $this->assertSame('cancelled', $booking->fresh()->status->value);
         $this->assertSame('verified', $payment->fresh()->status);
         $this->reserve();
+    }
+
+    public function test_report_counts_verified_payments_once_for_selected_play_dates(): void
+    {
+        $booking = app(ReserveSlot::class)->handle($this->court, $this->customer->id, '2030-01-12', '09:00', 2);
+        $payment = $booking->payments()->create(['type' => 'dp', 'amount' => 60000, 'status' => 'pending_verification']);
+        $url = '/admin/reports?from=2030-01-12&to=2030-01-12';
+        $this->actingAs($this->customer)->get($url)->assertForbidden();
+        $this->actingAs($this->admin)->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('summary.revenue', 0)->has('rows', 1));
+        $payment->update(['status' => 'verified']);
+        $booking->update(['status' => 'confirmed']);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('summary.revenue', 60000)->where('summary.due', 140000));
+        app(ManageBooking::class)->recordSettlement($booking->id, $this->admin->id);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('summary.revenue', 200000)->where('summary.due', 0)->where('summary.settlement', 140000));
+        $this->get('/admin/reports?from=2030-01-13&to=2030-01-15')->assertInertia(fn (AssertableInertia $page) => $page->has('rows', 0)->where('summary.revenue',0));
     }
 }

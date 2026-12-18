@@ -11,6 +11,7 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RescheduleController;
 use App\Http\Controllers\ScheduleController;
 use App\Models\Court;
@@ -56,6 +57,7 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {
+    Route::get('/admin/reports', ReportController::class);
     Route::post('/admin/bookings/{booking}/reschedule', [RescheduleController::class, 'decide']);
     Route::get('/admin/customers', [AdminBookingController::class, 'customers']);
     Route::put('/admin/rates', [ScheduleController::class, 'rates']);

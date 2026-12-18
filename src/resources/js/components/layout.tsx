@@ -37,8 +37,9 @@ export function Layout({ role, active, onNavigate, children }: Props) {
     const [open, setOpen] = useState(false);
     function navigate(section: Section) {
         setOpen(false);
-        if (role === 'admin' && section === 'schedule') return router.visit('/admin/schedule');
-        if (role === 'admin' && section === 'customers') return router.visit('/admin/customers');
+        if (role === 'admin' && ['schedule', 'customers', 'reports'].includes(section)) {
+            return router.visit('/admin/' + section);
+        }
         onNavigate(section);
     }
 
