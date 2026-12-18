@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Court;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BookingAvailabilityController extends Controller
 {
@@ -23,7 +24,7 @@ class BookingAvailabilityController extends Controller
             ->holding()
             ->get(['start_time', 'end_time']);
 
-        $hours = [];
+        $hours = DB::table('court_blocks')->where('court_id', $court->id)->where('date', $data['date'])->pluck('start_time')->map(fn (string $time) => substr($time, 0, 5))->all();
         foreach ($bookings as $booking) {
             $start = (int) substr($booking->start_time, 0, 2);
             $end = (int) substr($booking->end_time, 0, 2);

@@ -31,6 +31,9 @@ class ReserveSlot
                 throw ValidationException::withMessages(['start_time' => self::INVALID_RANGE]);
             }
 
+            if (DB::table('court_blocks')->where('court_id', $courtId)->where('date', $date)->where('start_time', '>=', $start->format('H:i:s'))->where('start_time', '<', $end->format('H:i:s'))->exists()) {
+                throw new SlotUnavailable(SlotUnavailable::MESSAGE);
+            }
             $startDb = $start->format('Y-m-d H:i:s');
             $endDb = $end->format('Y-m-d H:i:s');
             $now = CarbonImmutable::now('UTC');

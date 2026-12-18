@@ -11,6 +11,7 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ScheduleController;
 use App\Models\Court;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -53,6 +54,8 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {
+    Route::get('/admin/schedule', [ScheduleController::class, 'index']);
+    Route::put('/admin/schedule/{court}', [ScheduleController::class, 'update'])->whereNumber('court');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/payments/verification', [PaymentVerificationController::class, 'index'])->name('payments.verification.index');
     Route::get('/payments/{payment}/proof', [PaymentVerificationController::class, 'proof'])->name('payments.proof');
