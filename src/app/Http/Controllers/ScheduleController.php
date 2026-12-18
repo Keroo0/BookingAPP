@@ -13,13 +13,22 @@ use Inertia\Response;
 
 class ScheduleController extends Controller
 {
+    public function rates(Request $request): RedirectResponse
+    {
+        $rule = 'required|integer|min:1000|max:89000000|multiple_of:1000';
+        $rates = $request->validate(['weekday_rate' => $rule, 'weekend_rate' => $rule]);
+        Court::active()->update($rates);
+
+        return back();
+    }
+
     public function index(Request $request): Response
     {
         $date = $request->validate(['date' => 'sometimes|date_format:Y-m-d'])['date'] ?? now('Asia/Jakarta')->toDateString();
 
         return Inertia::render('Schedule', [
             'date' => $date,
-            'courts' => Court::active()->orderBy('id')->get(['id', 'name', 'opens_at', 'closes_at']),
+            'courts' => Court::active()->orderBy('id')->get(['id', 'name', 'opens_at', 'closes_at', 'weekday_rate', 'weekend_rate']),
             'blocks' => DB::table('court_blocks')->where('date', $date)->get(['court_id', 'start_time']),
             'bookings' => Booking::holding()->where('date', $date)->get(['court_id', 'start_time', 'end_time']),
         ]);

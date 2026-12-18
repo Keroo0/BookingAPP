@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, CircleCheck, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function Home({ role }: { role: Role }) {
+export default function Home({ role, rates }: { role: Role; rates: { weekday_rate: number; weekend_rate: number } | null }) {
     const { flash } = usePage();
     const [open, setOpen] = useState(() => window.location.hash === '#tarif');
     const Arrow = open ? ArrowUp : ArrowDown;
@@ -45,7 +45,7 @@ export default function Home({ role }: { role: Role }) {
                 {['Senin–Jumat', 'Sabtu–Minggu'].map((day, index) => (
                     <div key={day} className="flex flex-wrap justify-between gap-2 py-4">
                         <dt>{day}</dt>
-                        <dd className="font-semibold">{index === 0 ? 'Rp80.000' : 'Rp100.000'}/jam</dd>
+                        <dd className="font-semibold">{rates ? 'Rp' + (index === 0 ? rates.weekday_rate : rates.weekend_rate).toLocaleString('id-ID') + '/jam' : 'Belum tersedia'}</dd>
                     </div>
                 ))}
             </dl>
