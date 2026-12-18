@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home', [
+    'rates' => Court::active()->orderBy('id')->first(['weekday_rate', 'weekend_rate']),
     'role' => auth()->user()?->role ?? 'guest',
 ]))->name('home');
 
@@ -54,6 +55,7 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {
+    Route::put('/admin/rates', [ScheduleController::class, 'rates']);
     Route::get('/admin/schedule', [ScheduleController::class, 'index']);
     Route::put('/admin/schedule/{court}', [ScheduleController::class, 'update'])->whereNumber('court');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

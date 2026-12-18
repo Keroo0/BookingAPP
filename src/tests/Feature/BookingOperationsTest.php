@@ -48,4 +48,16 @@ class BookingOperationsTest extends TestCase
         $this->reserve();
         $this->put($url, $data)->assertSessionHasErrors('start_time');
     }
+
+    public function test_rate_changes_only_apply_to_new_bookings(): void
+    {
+        $old = $this->reserve();
+        $this->actingAs($this->admin);
+        foreach ([0, -1000, 81500] as $bad) {
+            $this->put('/admin/rates', ['weekday_rate' => $bad, 'weekend_rate' => 100000])->assertSessionHasErrors('weekday_rate');
+        }
+        $this->put('/admin/rates', ['weekday_rate' => 90000, 'weekend_rate' => 110000])->assertSessionHasNoErrors();
+        $this->assertSame(160000, $old->fresh()->total_amount);
+        $this->assertSame(180000, app(ReserveSlot::class)->handle($this->court, $this->customer->id, '2030-01-08', '07:00', 2)->total_amount);
+    }
 }
