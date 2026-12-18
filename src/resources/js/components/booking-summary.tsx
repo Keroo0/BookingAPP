@@ -20,6 +20,8 @@ type Selection = {
     onConflict: (message: string) => void;
 };
 
+export type CustomerOption = { id: number; name: string; phone: string };
+
 const rupiah = (value: number) => 'Rp' + value.toLocaleString('id-ID');
 
 export function EmptySummary() {
@@ -41,12 +43,17 @@ function PaymentRules() {
     );
 }
 
-export function BookingSummary({ court, date, start, duration, onConflict }: Selection) {
+export function BookingSummary({ court, date, start, duration, onConflict, customers = [] }: Selection & { customers?: CustomerOption[] }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [quote, setQuote] = useState<Quote | null>(null);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
-    const form = useForm({ court_id: court.id, date, start_time: start, duration });
+    const forCustomer = customers.length > 0;
+    const form = useForm<{ court_id: number; date: string; start_time: string; duration: number; customer_id?: string }>(
+        forCustomer
+            ? { court_id: court.id, date, start_time: start, duration, customer_id: '' }
+            : { court_id: court.id, date, start_time: start, duration },
+    );
     const query = new URLSearchParams({ court_id: String(court.id), date, start_time: start, duration: String(duration) });
     const url = '/booking/quote?' + query;
 
@@ -140,7 +147,25 @@ export function BookingSummary({ court, date, start, duration, onConflict }: Sel
                         </p>
                     )}
                     <p className="text-sm text-muted-foreground">Slot ditahan selama 10 menit setelah booking dibuat.</p>
-                    <Button type="button" loading={form.processing} onClick={reserve}>
+                    {forCustomer && (
+                        <label className="grid gap-1 text-sm font-semibold">
+                            Pesan atas nama pelanggan
+                            <select value={form.data.customer_id ?? ''} disabled={form.processing}
+                                onChange={event => form.setData('customer_id', event.target.value)}
+                                aria-invalid={!!form.errors.customer_id}
+                                className="h-12 rounded-xl border border-control bg-white px-3 text-base font-normal disabled:bg-border">
+                                <option value="">Pilih pelanggan</option>
+                                {customers.map(customer => (
+                                    <option key={customer.id} value={customer.id}>{customer.name} · {customer.phone}</option>
+                                ))}
+                            </select>
+                            {form.errors.customer_id && (
+                                <span role="alert" className="text-sm font-normal text-danger">{form.errors.customer_id}</span>
+                            )}
+                        </label>
+                    )}
+                    <Button type="button" loading={form.processing}
+                        disabled={forCustomer && !form.data.customer_id} onClick={reserve}>
                         Buat booking
                     </Button>
                     <Button type="button" variant="outline" disabled={form.processing} onClick={() => dialog.current?.close()}>

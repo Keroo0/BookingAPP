@@ -68,7 +68,7 @@ export default function PaymentVerification({ role, payments }: { role: Role; pa
     }
 
     function navigate(section: string) {
-        router.visit(section === 'verification' ? '/payments/verification' : section === 'dashboard' ? '/dashboard' : '/');
+        router.visit(section === 'verification' ? '/payments/verification' : section === 'dashboard' ? '/dashboard' : section === 'orders' ? '/admin/bookings' : '/');
     }
 
     function decide(payment: QueuePayment, decision: 'approve' | 'reject') {

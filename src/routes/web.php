@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminBookingController;
 use App\Http\Controllers\BookingAvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingQuoteController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PaymentVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Models\Court;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -30,6 +32,9 @@ Route::get('/booking', function (Request $request) {
     return Inertia::render('Booking', [
         'role' => auth()->user()?->role ?? 'guest',
         'court' => $court->only(['id', 'name', 'opens_at', 'closes_at', 'weekday_rate', 'weekend_rate']),
+        'customers' => auth()->user()?->role === 'admin'
+            ? User::where('role', 'customer')->orderBy('name')->get(['id', 'name', 'phone'])
+            : [],
     ]);
 })->name('booking');
 
@@ -53,6 +58,10 @@ Route::middleware(['auth', 'role:admin'])->group(function (): void {
     Route::get('/payments/{payment}/proof', [PaymentVerificationController::class, 'proof'])->name('payments.proof');
     Route::post('/payments/{payment}/approve', [PaymentVerificationController::class, 'approve'])->name('payments.approve');
     Route::post('/payments/{payment}/reject', [PaymentVerificationController::class, 'reject'])->name('payments.reject');
+    Route::get('/admin/bookings', [AdminBookingController::class, 'index'])->name('admin.bookings.index');
+    Route::get('/admin/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
+    Route::patch('/admin/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
+    Route::post('/admin/bookings/{booking}/settlement', [AdminBookingController::class, 'recordSettlement'])->name('admin.bookings.settlement');
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
