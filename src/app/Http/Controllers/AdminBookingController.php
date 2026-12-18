@@ -6,6 +6,7 @@ use App\Domain\Booking\ManageBooking;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,22 @@ use Inertia\Response;
 
 class AdminBookingController extends Controller
 {
+    public function customers(Request $request): Response
+    {
+        $data = $request->validate(['search' => 'nullable|string|max:100', 'customer' => 'nullable|integer']);
+        $search = $data['search'] ?? '';
+        $customers = User::where('role', 'customer')->select(['id', 'name', 'phone']);
+        $selected = isset($data['customer']) ? (clone $customers)->findOrFail($data['customer']) : null;
+        $pattern = '%'.addcslashes($search, '%_\\').'%';
+
+        return Inertia::render('Customers', [
+            'search' => $search,
+            'customers' => $customers->where(fn ($q) => $q->where('name', 'ilike', $pattern)->orWhere('phone', 'ilike', $pattern))->orderBy('name')->get(),
+            'selected' => $selected,
+            'history' => $selected ? Booking::where('customer_id', $selected->id)->with('court:id,name')->latest('id')->get(['id', 'booking_code', 'court_id', 'date', 'start_time', 'status']) : [],
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $filters = $request->validate([
