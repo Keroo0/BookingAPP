@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {
+    Route::get('/admin/customers', [AdminBookingController::class, 'customers']);
     Route::put('/admin/rates', [ScheduleController::class, 'rates']);
     Route::get('/admin/schedule', [ScheduleController::class, 'index']);
     Route::put('/admin/schedule/{court}', [ScheduleController::class, 'update'])->whereNumber('court');

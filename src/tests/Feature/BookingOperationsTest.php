@@ -8,6 +8,7 @@ use App\Models\Court;
 use App\Models\User;
 use Database\Seeders\CourtSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class BookingOperationsTest extends TestCase
@@ -59,5 +60,15 @@ class BookingOperationsTest extends TestCase
         $this->put('/admin/rates', ['weekday_rate' => 90000, 'weekend_rate' => 110000])->assertSessionHasNoErrors();
         $this->assertSame(160000, $old->fresh()->total_amount);
         $this->assertSame(180000, app(ReserveSlot::class)->handle($this->court, $this->customer->id, '2030-01-08', '07:00', 2)->total_amount);
+    }
+
+    public function test_only_admin_can_search_customers_and_view_isolated_history(): void
+    {
+        $this->actingAs($this->customer)->get('/admin/customers')->assertForbidden();
+        $booking = $this->reserve();
+        $other = User::factory()->create(['role' => 'customer']);
+        app(ReserveSlot::class)->handle($this->court, $other->id, '2030-01-08', '07:00', 2);
+        $this->actingAs($this->admin)->get('/admin/customers?customer='.$this->customer->id.'&search='.$this->customer->phone)
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('customers', 1)->missing('customers.0.password')->has('history', 1)->where('history.0.id', $booking->id));
     }
 }
