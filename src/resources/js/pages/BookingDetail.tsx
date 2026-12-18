@@ -190,7 +190,7 @@ export default function BookingDetail({ role, booking, serverTime, account }: Pr
                 </div>
                 <dl className="grid grid-cols-[1fr_auto] items-baseline gap-2 border-t border-border pt-3 text-sm tabular-nums [&>dd]:text-right [&>dd]:font-semibold">
                     <dt>Total sewa</dt><dd>{rupiah(booking.total_amount)}</dd>
-                    <dt className="font-semibold text-primary-dark">DP 30%</dt>
+                    <dt className="font-semibold text-primary-dark">{booking.dp_amount === Math.round(booking.total_amount * 0.3) ? 'DP 30%' : 'DP awal'}</dt>
                     <dd className="text-xl text-primary-dark">{rupiah(booking.dp_amount)}</dd>
                     <dt>Sisa di lokasi</dt><dd>{rupiah(booking.balance)}</dd>
                 </dl>

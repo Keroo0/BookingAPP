@@ -91,4 +91,38 @@ class BookingOperationsTest extends TestCase
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'reschedule_requested', 'date' => '2030-01-07']);
         $this->post($url, $data)->assertSessionHasErrors('schedule');
     }
+
+    public function test_approval_moves_period_preserving_deposit(): void
+    {
+        $booking = $this->confirmed();
+        $path = '/bookings/'.$booking->id.'/reschedule';
+        $this->actingAs($this->customer)->post($path, ['date' => '2030-01-12', 'start_time' => '09:00'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post('/admin'.$path, ['decision' => 'approved'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'date' => '2030-01-12', 'status' => 'confirmed', 'total_amount' => 200000, 'dp_amount' => 48000]);
+        $this->reserve();
+    }
+
+    public function test_conflict_preserves_original_and_rejection_consumes_request(): void
+    {
+        $booking = $this->confirmed();
+        $path = '/bookings/'.$booking->id.'/reschedule';
+        $data = ['date' => '2030-01-12', 'start_time' => '09:00'];
+        $this->actingAs($this->customer)->post($path, $data)->assertSessionHasNoErrors();
+        app(ReserveSlot::class)->handle($this->court, $this->customer->id, $data['date'], '10:00', 1);
+        $this->actingAs($this->admin)->post('/admin'.$path, ['decision' => 'approved'])->assertSessionHasErrors('schedule');
+        $this->assertSame('2030-01-07', $booking->fresh()->date);
+        $this->post('/admin'.$path, ['decision' => 'rejected'])->assertSessionHasNoErrors();
+        $this->assertSame('confirmed', $booking->fresh()->status->value);
+        $this->actingAs($this->customer)->post($path, ['date' => '2030-01-14'] + $data)->assertSessionHasErrors('schedule');
+    }
+
+    public function test_lower_rate_keeps_original_charge(): void
+    {
+        $booking = app(ReserveSlot::class)->handle($this->court, $this->customer->id, '2030-01-12', '09:00', 2);
+        $booking->update(['status' => 'confirmed']);
+        $path = '/bookings/'.$booking->id.'/reschedule';
+        $this->actingAs($this->customer)->post($path, ['date' => '2030-01-14', 'start_time' => '09:00'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post('/admin'.$path, ['decision' => 'approved'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'date' => '2030-01-14', 'total_amount' => 200000, 'dp_amount' => 60000]);
+    }
 }

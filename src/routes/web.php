@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function (): void {
+    Route::post('/admin/bookings/{booking}/reschedule', [RescheduleController::class, 'decide']);
     Route::get('/admin/customers', [AdminBookingController::class, 'customers']);
     Route::put('/admin/rates', [ScheduleController::class, 'rates']);
     Route::get('/admin/schedule', [ScheduleController::class, 'index']);

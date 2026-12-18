@@ -75,7 +75,7 @@ export function BookingCard({ court, schedule, status, total, deposit, code, rem
             {status === 'pending_payment' && remainingSeconds !== undefined && <TimeBanner seconds={remainingSeconds} />}
             <dl className="grid grid-cols-[1fr_auto] gap-2 border-t border-border pt-3 text-sm [&>dd]:text-right [&>dd]:font-semibold">
                 <dt>Total</dt><dd>{money(total)}</dd>
-                <dt>DP 30%</dt><dd>{money(deposit)}</dd>
+                <dt>{deposit === Math.round(total * 0.3) ? 'DP 30%' : 'DP awal'}</dt><dd>{money(deposit)}</dd>
                 <dt>Bayar di lokasi</dt><dd>{money(total - deposit)}</dd>
             </dl>
             <p className="text-xs text-muted-foreground">Kode booking {code}</p>
